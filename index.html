@@ -236,10 +236,7 @@
         <div class="card space-y-3">
           <h3 class="text-sm font-bold text-violet-300" data-i18n="stepC"></h3>
           <p class="text-xs text-slate-400" data-i18n="stepCHint"></p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label class="lbl" data-i18n="observations"></label><textarea rows="2" class="field" data-r="conductor_observations"></textarea></div>
-            <div><label class="lbl" data-i18n="notes"></label><textarea rows="2" class="field" data-r="notes"></textarea></div>
-          </div>
+          <textarea rows="3" class="field" data-r="conductor_observations"></textarea>
         </div>
 
         <div class="flex justify-between">
@@ -277,7 +274,7 @@
         <div class="text-2xl sm:text-3xl font-bold text-white" data-q="ready" data-lang="zh"></div>
         <div class="text-lg sm:text-xl text-slate-300 mt-1" data-q="ready" data-lang="en"></div>
       </div>
-      <div id="markFlash" class="absolute top-6 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-full text-lg">✓ 已標記 · Marked</div>
+      <div id="markFlash" class="absolute top-8 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-extrabold px-10 py-4 rounded-2xl text-3xl sm:text-4xl shadow-2xl shadow-emerald-500/40 transition-opacity duration-150">✓ 已標記 · Marked</div>
       <div id="pausedBadge" class="hidden absolute top-6 left-6 pointer-events-none bg-slate-900/90 border border-slate-600 text-slate-100 font-semibold px-4 py-1.5 rounded-full text-sm">⏸ <span data-q="paused" data-lang="zh"></span> · <span data-q="paused" data-lang="en"></span></div>
     </div>
 
@@ -856,7 +853,7 @@
 
   function renderStepper() {
     const items = [{ label: t('stepCheckin'), status: state.participant.consent_signed ? 'done' : 'todo' }];
-    orderedScenarios().forEach((s) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, status: runStatus(s.scenario) }));
+    orderedScenarios().forEach((s) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, mark: L(s.scenario_number), status: runStatus(s.scenario) }));
     items.push({ label: t('stepDone'), status: state.participant.completed_at ? 'done' : 'todo' });
     const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
     const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
@@ -867,7 +864,7 @@
       nomark: 'border-amber-400 bg-amber-400/15 text-amber-300',
       invalid: 'border-rose-400 bg-rose-500/15 text-rose-300'
     };
-    const icon = (it, i) => ({ marked: '✓', done: '✓', nomark: '–', invalid: '✕' })[it.status] || String(i + 1);
+    const icon = (it) => ({ marked: '✓', done: '✓', nomark: '–', invalid: '✕' })[it.status] || it.mark || '';
     const active = Math.min(state.step, items.length - 1);
     const doneish = (st) => st !== 'todo';
     $('stepper').innerHTML = `<ol class="flex items-start">${items.map((it, i) => {
@@ -877,7 +874,7 @@
       return `<li class="relative flex-1 min-w-0">
         ${line}
         <button type="button" onclick="goStep(${i})" class="group w-full flex flex-col items-center gap-1.5 px-1 focus:outline-none" ${isActive ? 'aria-current="step"' : ''}>
-          <span class="relative z-10 flex items-center justify-center w-9 h-9 rounded-full border-2 text-sm font-bold transition ${circle[it.status]} ${isActive ? 'ring-4 ring-sky-400/40 !border-sky-400' : 'group-hover:border-slate-400'}">${icon(it, i)}</span>
+          <span class="relative z-10 flex items-center justify-center w-9 h-9 rounded-full border-2 text-sm font-bold transition ${circle[it.status]} ${isActive ? 'ring-4 ring-sky-400/40 !border-sky-400' : 'group-hover:border-slate-400'}">${icon(it)}</span>
           <span class="text-xs sm:text-sm font-semibold text-center leading-tight ${isActive ? 'text-sky-300' : 'text-slate-200'} truncate max-w-full">${escapeHtml(it.label)}</span>
           <span class="text-[11px] ${statusColor[it.status]} hidden sm:block">${escapeHtml(statusText[it.status])}</span>
         </button>
@@ -1126,7 +1123,7 @@
     syncMarkedTime(sc);
     const flash = $('markFlash');
     flash.style.opacity = '1';
-    setTimeout(() => { flash.style.opacity = '0'; }, 600);
+    clearTimeout(recordMark.t); recordMark.t = setTimeout(() => { flash.style.opacity = '0'; }, 900);
     return m;
   }
 
