@@ -738,7 +738,7 @@
     $('mStats').innerHTML = stat(t('cOnset'), `${f2(r.event_onset_sec)} s`, r.onset_source ? `<div class="text-[11px] text-slate-500">${esc(r.onset_source === 'manual' ? t('onsetSrcManual') : t('onsetSrcPreset'))}</div>` : '')
       + stat(t('cMarked'), `${f2(r.marked_time_sec)} s`) + stat('Δt', `${sgn(r.delta_sec)} s`)
       + stat(t('cStatus'), esc(statusLabel(runStatus(r))) + (fl.outlier ? ` · <span style="color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>` : ''));
-    const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
     $('mMarks').textContent = ms.length ? `${t('marks')}: ${ms.map((m, i) => `#${i + 1} ${f2(m.time_sec)}s`).join(' · ')}` : '';
     $('mQ1').value = r.q1_why || ''; $('mQ2').value = r.q2_earlier_later || '';
     $('mNoMarkWhy').value = r.no_mark_why || ''; $('mObs').value = r.conductor_observations || '';
@@ -801,7 +801,7 @@
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
         if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0, '']); return; }
         const fl = model.flags.get(r.id);
-        const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+        const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
         const extra = ms.slice(1).map((m) => `${f2(m.time_sec)}s`).join(', ');
         const notes = [r.notes || '', extra ? `Extra marks: ${extra}` : ''].filter(Boolean).join(' | ');
         phase1.push([pid, s.scenario, r.run_number ?? '', val(r.event_onset_sec), val(r.marked_time_sec), val(r.delta_sec), r.no_moment_marked ? 'Y' : 'N',

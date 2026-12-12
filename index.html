@@ -267,7 +267,7 @@
   <!-- PARTICIPANT MARKING OVERLAY (full screen, no numbers shown)            -->
   <!-- ===================================================================== -->
   <div id="markOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
-    <div class="text-center pt-4 pb-2 px-4">
+    <div id="instrHeader" class="text-center pt-4 pb-2 px-4">
       <div class="text-lg sm:text-xl font-semibold text-slate-100" data-q="instr" data-lang="zh"></div>
       <div class="text-sm sm:text-base text-slate-400" data-q="instr" data-lang="en"></div>
     </div>
@@ -278,8 +278,38 @@
         <div class="text-lg sm:text-xl text-slate-300 mt-1" data-q="ready" data-lang="en"></div>
       </div>
       <div id="markFlash" class="absolute top-6 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-full text-lg">✓ 已標記 · Marked</div>
+      <div id="pausedBadge" class="hidden absolute top-6 left-6 pointer-events-none bg-slate-900/90 border border-slate-600 text-slate-100 font-semibold px-4 py-1.5 rounded-full text-sm">⏸ <span data-q="paused" data-lang="zh"></span> · <span data-q="paused" data-lang="en"></span></div>
     </div>
-    <div class="text-center py-3 text-xs text-slate-600"><span data-i18n="overlayEsc"></span></div>
+
+    <!-- While playing: what the participant can do -->
+    <div id="playHint" class="text-center pt-2 pb-1 px-4">
+      <div class="text-sm text-slate-300" data-q="playHint" data-lang="zh"></div>
+      <div class="text-xs text-slate-500" data-q="playHint" data-lang="en"></div>
+    </div>
+
+    <!-- After the video: review and adjust marks (no numbers shown) -->
+    <div id="reviewPanel" class="hidden px-4 sm:px-8 pt-3 pb-2 space-y-3 bg-slate-950 border-t border-slate-800">
+      <div class="text-center">
+        <div class="text-base sm:text-lg font-semibold text-slate-100" data-q="review" data-lang="zh"></div>
+        <div class="text-xs sm:text-sm text-slate-400" data-q="review" data-lang="en"></div>
+      </div>
+      <div id="timeline" class="relative h-12 select-none cursor-pointer touch-none">
+        <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-2 rounded-full bg-slate-700"></div>
+        <div id="timelinePlayed" class="absolute left-0 top-1/2 -translate-y-1/2 h-2 rounded-full bg-slate-500 pointer-events-none" style="width:0%"></div>
+        <div id="playhead" class="absolute top-1 bottom-1 w-0.5 bg-white pointer-events-none" style="left:0%"></div>
+        <div id="pins"></div>
+      </div>
+      <div id="reviewEmpty" class="hidden text-center text-sm text-amber-300"><span data-q="noMarksYet" data-lang="zh"></span> · <span data-q="noMarksYet" data-lang="en"></span></div>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" class="btn btn-ghost" onclick="reviewTogglePlay()">▶ / ⏸ <span class="text-slate-400 text-xs">播放 Play · Space</span></button>
+        <button type="button" class="btn btn-ghost" onclick="reviewNudge(-0.1)">← <span class="text-slate-400 text-xs">往前 Earlier</span></button>
+        <button type="button" class="btn btn-ghost" onclick="reviewNudge(0.1)"><span class="text-slate-400 text-xs">往後 Later</span> →</button>
+        <button type="button" class="btn btn-ghost" onclick="reviewAdd()">＋ <span class="text-slate-400 text-xs">在目前畫面新增 Add here · A</span></button>
+        <button type="button" id="reviewDeleteBtn" class="btn btn-ghost !text-rose-300" onclick="reviewDelete()">✕ <span class="text-xs">刪除這個標記 Delete</span></button>
+        <button type="button" class="btn btn-go" onclick="confirmReview()">✓ 確認完成 Done · Enter</button>
+      </div>
+    </div>
+    <div class="text-center py-2 text-xs text-slate-600"><span data-i18n="overlayEsc"></span></div>
   </div>
 
   <script>
@@ -322,7 +352,13 @@
     instr: { zh: '當你覺得 AI 助理應該開口跟你說話時，請按空白鍵。可以按不只一次。',
              en: 'Press SPACE whenever you feel the AI assistant should speak to you. You can press more than once.' },
     ready: { zh: '準備好了嗎？按空白鍵開始播放', en: 'Ready? Press SPACE to start the video' },
-    ended: { zh: '影片結束，謝謝你！', en: 'The video has ended. Thank you!' }
+    ended: { zh: '影片結束，接下來可以確認你的標記', en: 'The video has ended. Next, check your marks' },
+    playHint: { zh: 'P 暫停／繼續 · ← 倒退 5 秒 · → 快轉 5 秒（暫停時按空白鍵也可以標記目前畫面）',
+                en: 'P pause/resume · ← back 5 s · → forward 5 s (SPACE while paused marks the current frame)' },
+    paused: { zh: '已暫停', en: 'Paused' },
+    review: { zh: '確認你的標記：點時間軸上的標記看那一刻的畫面，用 ← → 或拖曳微調，不要的可以刪除，也可以新增。',
+              en: 'Check your marks: click a marker to see that moment, adjust with ← → or by dragging, delete or add marks as needed.' },
+    noMarksYet: { zh: '目前沒有標記。如果沒有想讓助理開口的時刻，直接按「確認完成」。', en: 'No marks. If there was no moment for the assistant to speak, just press Done.' }
   };
 
   // UI strings (researcher-facing; switchable)
@@ -344,8 +380,8 @@
       current: '目前', researcherKeys: '快捷鍵：E 設為事件時間 · ←/→ ±0.1s · K 播放/暫停',
       eventOnset: '事件發生時間 Event onset (s)', setOnsetNow: '設為目前時間', restoreDefault: '還原預設值', saveAsDefault: '存為此情境的預設值',
       onsetPreset: '來源：預設值', onsetManual: '來源：手動修正', onsetNone: '此情境尚未設定預設值，請在影片上找出事件時間', onsetDefaultIs: '預設值 {v}s',
-      stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會切成全螢幕，只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記。研究人員按 Esc 可提前結束。',
-      startMarking: '開始受測者標記（全螢幕）', redoMarking: '重新標記', markedTime: 'Marked time（第一次標記）', allMarks: '全部標記',
+      stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會切成全螢幕，只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記；看的時候可以按 P 暫停、← → 倒退快轉。影片結束後受測者可以在時間軸上檢查、微調、刪除或新增標記，按「確認完成」才結束。研究人員按 Esc 可提前結束。',
+      startMarking: '開始受測者標記（全螢幕）', redoMarking: '重新標記', markedTime: 'Marked time（最早的標記）', allMarks: '全部標記',
       noMomentMarked: '受測者沒有標記任何時刻（No moment marked）',
       stepC: '3. 研究人員備註（選填）', stepCHint: '訪談（Q1–Q5）不用現在填，之後在分析頁補。這裡只記當下觀察到的事。', observations: 'Conductor observations', notes: 'Notes',
       back: '上一步', nextScenario: '下一個情境', toClosing: '前往結尾訪談',
@@ -353,7 +389,7 @@
       doneTitle: 'Session 完成', backToLast: '回到情境 3', doneInterviewNote: '訪談回答（Q1–Q5）請之後由研究團隊補填。', nextParticipant: '下一位受測者',
       overlayEsc: '研究人員：按 Esc 結束',
       syncOffline: '未連線', syncSignedOut: '未登入', syncIdle: '已連線', syncing: '同步中…', syncFailed: '同步失敗（{n} 筆待同步）', syncPending: '{n} 筆待同步', syncSaved: '已全部存到雲端 {t}',
-      redoConfirm: '確定要清除這個情境的所有標記並重新開始嗎？', exitConfirm: '要結束受測者標記嗎？已標記的時間會保留。',
+      redoConfirm: '確定要清除這個情境的所有標記並重新開始嗎？', exitConfirm: '要結束受測者標記嗎？目前的標記會保留。',
       needVideo: '請先選擇錄影檔。', needOnset: '尚未設定事件發生時間，仍要開始嗎？', defaultSaved: '已存為 {s} 的預設事件時間：{v}s',
       opened: '已開啟 {p}', created: '已建立新受測者 {p}', loadFailed: '載入失敗：{e}', pendingClose: '還有 {n} 筆資料沒有上傳到雲端，資料會保留在這台電腦，下次開啟時補傳。仍要離開嗎？',
       finishNotAll: '還有情境沒有完成標記，仍要完成 Session 嗎？', savedLocal: '資料已存在這台電腦，等網路恢復會自動上傳。',
@@ -377,8 +413,8 @@
       current: 'Current', researcherKeys: 'Keys: E set onset · ←/→ ±0.1s · K play/pause',
       eventOnset: 'Event onset (s)', setOnsetNow: 'Set to current time', restoreDefault: 'Restore default', saveAsDefault: 'Save as scenario default',
       onsetPreset: 'Source: default', onsetManual: 'Source: manually corrected', onsetNone: 'No default set for this scenario yet — find the event in the video', onsetDefaultIs: 'Default {v}s',
-      stepB: '2. Participant marking', stepBHint: 'The screen switches to full screen showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark. Researchers press Esc to stop early.',
-      startMarking: 'Start participant marking (full screen)', redoMarking: 'Redo marking', markedTime: 'Marked time (first mark)', allMarks: 'All marks',
+      stepB: '2. Participant marking', stepBHint: 'The screen switches to full screen showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark; P pauses and ← → rewind/skip. After the video they can check, adjust, delete or add marks on a timeline and press Done. Researchers press Esc to stop early.',
+      startMarking: 'Start participant marking (full screen)', redoMarking: 'Redo marking', markedTime: 'Marked time (earliest mark)', allMarks: 'All marks',
       noMomentMarked: 'Participant marked no moment',
       stepC: '3. Researcher notes (optional)', stepCHint: 'Interview answers (Q1–Q5) are filled in later on the analysis page. Only note what you observe now.', observations: 'Conductor observations', notes: 'Notes',
       back: 'Back', nextScenario: 'Next scenario', toClosing: 'Go to closing interview',
@@ -916,13 +952,13 @@
   function firstMarkTime(scenario) {
     const list = state.marks[scenario] || [];
     if (!list.length) return null;
-    return list.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0].time_sec;
+    return list.slice().sort((a, b) => a.time_sec - b.time_sec)[0].time_sec;
   }
 
   function renderMarkResult() {
     const s = currentScenario();
     const run = currentRun();
-    const list = (state.marks[s.scenario] || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const list = marksByTime(s.scenario);
     $('markedTimeDisplay').textContent = fmt(run.marked_time_sec);
     const delta = (run.marked_time_sec !== null && run.event_onset_sec !== null) ? run.marked_time_sec - run.event_onset_sec : null;
     $('deltaDisplay').textContent = signed(delta);
@@ -1024,7 +1060,13 @@
   // ===========================================================================
   const pv = $('participantVideo');
   const overlay = $('markOverlay');
-  let marking = { active: false, started: false, ended: false, scenario: null };
+  // phase: 'ready' (waiting for first Space) → 'play' (marking while watching) → 'review' (adjust marks)
+  let marking = { active: false, phase: 'ready', scenario: null, sel: null, drag: null };
+
+  function setOverlayPrompt(key, show) {
+    $('overlayPrompt').classList.toggle('hidden', !show);
+    overlay.querySelectorAll('[data-q="ready"]').forEach((el) => { el.textContent = QUESTIONS[key][el.dataset.lang]; });
+  }
 
   function startMarking() {
     const s = currentScenario();
@@ -1035,21 +1077,28 @@
     if (document.activeElement) document.activeElement.blur();  // Space must not re-click a focused button
     pv.src = videoUrls[s.scenario];
     pv.currentTime = 0;
-    marking = { active: true, started: false, ended: false, scenario: s.scenario };
-    $('overlayPrompt').classList.remove('hidden');
-    overlay.querySelectorAll('[data-q="ready"]').forEach((el) => { el.textContent = QUESTIONS.ready[el.dataset.lang]; });
+    marking = { active: true, phase: 'ready', scenario: s.scenario, sel: null, drag: null };
+    setOverlayPrompt('ready', true);
+    $('playHint').classList.remove('hidden');
+    $('instrHeader').classList.remove('hidden');
+    $('reviewPanel').classList.add('hidden');
+    $('pausedBadge').classList.add('hidden');
     overlay.classList.remove('hidden');
     if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+  }
+
+  // Remove a mark everywhere (local list, pending upload, and the cloud copy if it was uploaded)
+  function dropMark(sc, m) {
+    state.marks[sc] = (state.marks[sc] || []).filter((x) => x.id !== m.id);
+    state.pending.marks.delete(m.id);
+    state.pending.delMarks.push(m.id);
   }
 
   function redoMarking() {
     if (!confirm(t('redoConfirm'))) return;
     const s = currentScenario();
     const run = currentRun();
-    (state.marks[s.scenario] || []).forEach((m) => {
-      if (state.pending.marks.has(m.id)) state.pending.marks.delete(m.id);
-      else state.pending.delMarks.push(m.id);
-    });
+    (state.marks[s.scenario] || []).slice().forEach((m) => dropMark(s.scenario, m));
     state.marks[s.scenario] = [];
     run.marked_time_sec = null;
     run.no_moment_marked = false;
@@ -1058,18 +1107,27 @@
     renderStepper();
   }
 
+  // Marked time = the earliest marked moment in the video (equals the first press when nothing was adjusted)
+  function syncMarkedTime(sc) {
+    const run = state.runs[sc];
+    const list = marksByTime(sc);
+    run.marked_time_sec = list.length ? list[0].time_sec : null;
+    if (list.length) run.no_moment_marked = false;
+    markRunDirty(sc);
+  }
+  function marksByTime(sc) { return (state.marks[sc] || []).slice().sort((a, b) => a.time_sec - b.time_sec); }
+
   function recordMark() {
     const sc = marking.scenario;            // the scenario marking was started for
     const run = state.runs[sc];
     const m = { id: newUuid(), run_id: run.id, time_sec: round2(pv.currentTime), created_at: new Date().toISOString() };
     state.marks[sc].push(m);
     state.pending.marks.add(m.id);
-    if (run.marked_time_sec === null) run.marked_time_sec = m.time_sec;  // first mark = Marked time
-    run.no_moment_marked = false;
-    markRunDirty(sc);
+    syncMarkedTime(sc);
     const flash = $('markFlash');
     flash.style.opacity = '1';
     setTimeout(() => { flash.style.opacity = '0'; }, 600);
+    return m;
   }
 
   function endMarking() {
@@ -1088,16 +1146,117 @@
     renderStepper();
   }
 
+  // ----- play phase: pause / rewind -----
+  function playTogglePause() {
+    if (pv.paused) pv.play(); else pv.pause();
+  }
+  pv.addEventListener('pause', () => { if (marking.active && marking.phase === 'play' && !pv.ended) $('pausedBadge').classList.remove('hidden'); });
+  pv.addEventListener('play', () => { $('pausedBadge').classList.add('hidden'); });
+  function seekBy(d) { pv.currentTime = Math.max(0, Math.min(pv.duration || 0, pv.currentTime + d)); }
+
   pv.addEventListener('ended', () => {
-    marking.ended = true;
-    $('overlayPrompt').classList.remove('hidden');
-    overlay.querySelectorAll('[data-q="ready"]').forEach((el) => { el.textContent = QUESTIONS.ended[el.dataset.lang]; });
-    setTimeout(() => { if (marking.active) endMarking(); }, 2500);
+    if (!marking.active || marking.phase !== 'play') return;
+    setOverlayPrompt('ended', true);
+    setTimeout(() => { if (marking.active && marking.phase === 'play') enterReview(); }, 1500);
   });
 
+  // ----- review phase: adjust marks on a timeline without numbers -----
+  function enterReview() {
+    marking.phase = 'review';
+    pv.pause();
+    setOverlayPrompt('ready', false);
+    $('pausedBadge').classList.add('hidden');
+    $('playHint').classList.add('hidden');
+    $('instrHeader').classList.add('hidden');
+    $('reviewPanel').classList.remove('hidden');
+    const list = marksByTime(marking.scenario);
+    selectMark(list.length ? list[0].id : null);
+  }
+
+  function selectMark(id) {
+    marking.sel = id;
+    const m = (state.marks[marking.scenario] || []).find((x) => x.id === id);
+    if (m) { pv.pause(); pv.currentTime = m.time_sec; }
+    renderTimeline();
+  }
+
+  function renderTimeline() {
+    const dur = pv.duration || 1;
+    const list = marksByTime(marking.scenario);
+    $('pins').innerHTML = list.map((m, i) => {
+      const sel = m.id === marking.sel;
+      return `<button type="button" data-pin="${m.id}" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full font-bold text-slate-950 border-2 transition-[width,height] ${sel ? 'w-8 h-8 bg-sky-400 border-white text-sm z-10' : 'w-6 h-6 bg-emerald-400 border-slate-950 text-[11px]'}" style="left:${(m.time_sec / dur) * 100}%">${i + 1}</button>`;
+    }).join('');
+    $('reviewEmpty').classList.toggle('hidden', list.length > 0);
+    $('reviewDeleteBtn').disabled = !marking.sel;
+    $('reviewDeleteBtn').classList.toggle('opacity-40', !marking.sel);
+    updatePlayhead();
+  }
+  function updatePlayhead() {
+    const pct = ((pv.currentTime || 0) / (pv.duration || 1)) * 100;
+    $('playhead').style.left = `${pct}%`;
+    $('timelinePlayed').style.width = `${pct}%`;
+  }
+  pv.addEventListener('timeupdate', () => { if (marking.active && marking.phase === 'review') updatePlayhead(); });
+
+  function selectedMark() { return (state.marks[marking.scenario] || []).find((x) => x.id === marking.sel) || null; }
+
+  function moveMark(m, timeSec) {
+    m.time_sec = round2(Math.max(0, Math.min(pv.duration || 0, timeSec)));
+    state.pending.marks.add(m.id);
+    pv.currentTime = m.time_sec;
+  }
+
+  function reviewNudge(d) {
+    const m = selectedMark();
+    if (m) { moveMark(m, m.time_sec + d); syncMarkedTime(marking.scenario); renderTimeline(); }
+    else { pv.pause(); seekBy(d); }
+  }
+  function reviewTogglePlay() { if (pv.paused) { if (pv.ended) pv.currentTime = 0; pv.play(); } else pv.pause(); }
+  function reviewAdd() { pv.pause(); const m = recordMark(); selectMark(m.id); }
+  function reviewDelete() {
+    const m = selectedMark();
+    if (!m) return;
+    dropMark(marking.scenario, m);
+    syncMarkedTime(marking.scenario);
+    marking.sel = null;
+    renderTimeline();
+  }
+  function confirmReview() { endMarking(); }
+
+  // Timeline: click empty track = jump there; drag a marker = move it
+  const timelineEl = $('timeline');
+  const timeAt = (clientX) => { const r = timelineEl.getBoundingClientRect(); return ((clientX - r.left) / r.width) * (pv.duration || 0); };
+  timelineEl.addEventListener('pointerdown', (e) => {
+    if (marking.phase !== 'review') return;
+    const pin = e.target.closest('[data-pin]');
+    if (pin) {
+      selectMark(pin.dataset.pin);
+      marking.drag = pin.dataset.pin;
+      timelineEl.setPointerCapture(e.pointerId);
+    } else {
+      marking.sel = null;
+      pv.pause();
+      pv.currentTime = Math.max(0, Math.min(pv.duration || 0, timeAt(e.clientX)));
+      renderTimeline();
+    }
+  });
+  timelineEl.addEventListener('pointermove', (e) => {
+    if (!marking.drag) return;
+    const m = selectedMark();
+    if (!m) return;
+    moveMark(m, timeAt(e.clientX));
+    const pinEl = $('pins').querySelector(`[data-pin="${m.id}"]`);
+    if (pinEl) pinEl.style.left = `${(m.time_sec / (pv.duration || 1)) * 100}%`;
+    updatePlayhead();
+  });
+  const endDrag = () => { if (!marking.drag) return; marking.drag = null; syncMarkedTime(marking.scenario); renderTimeline(); };
+  timelineEl.addEventListener('pointerup', endDrag);
+  timelineEl.addEventListener('pointercancel', endDrag);
+
   document.addEventListener('fullscreenchange', () => {
-    // Leaving full screen with Esc ends marking (after confirmation)
-    if (!document.fullscreenElement && marking.active && !marking.ended) {
+    // Leaving full screen with Esc ends marking (after confirmation); marks so far are kept
+    if (!document.fullscreenElement && marking.active) {
       if (confirm(t('exitConfirm'))) endMarking();
       else if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
     }
@@ -1108,14 +1267,26 @@
   // ===========================================================================
   document.addEventListener('keydown', (e) => {
     if (marking.active) {
-      if (e.code === 'Space') {
+      if (e.code === 'Escape' && !document.fullscreenElement) {
         e.preventDefault();
-        if (e.repeat || marking.ended) return;
-        if (!marking.started) { marking.started = true; $('overlayPrompt').classList.add('hidden'); pv.play(); return; }
-        recordMark();
-      } else if (e.code === 'Escape' && !document.fullscreenElement) {
-        e.preventDefault();
-        if (marking.ended || confirm(t('exitConfirm'))) endMarking();
+        if (confirm(t('exitConfirm'))) endMarking();
+        return;
+      }
+      if (['Space', 'ArrowLeft', 'ArrowRight', 'Enter', 'Delete', 'Backspace', 'KeyA', 'KeyP'].includes(e.code)) e.preventDefault();
+      if (marking.phase === 'ready') {
+        if (e.code === 'Space' && !e.repeat) { marking.phase = 'play'; setOverlayPrompt('ready', false); pv.play(); }
+      } else if (marking.phase === 'play') {
+        if (e.code === 'Space' && !e.repeat) recordMark();
+        else if (e.code === 'KeyP') playTogglePause();
+        else if (e.code === 'ArrowLeft') seekBy(-5);
+        else if (e.code === 'ArrowRight') seekBy(5);
+      } else if (marking.phase === 'review') {
+        if (e.code === 'Space' && !e.repeat) reviewTogglePlay();
+        else if (e.code === 'ArrowLeft') reviewNudge(e.shiftKey ? -1 : -0.1);
+        else if (e.code === 'ArrowRight') reviewNudge(e.shiftKey ? 1 : 0.1);
+        else if (e.code === 'KeyA' && !e.repeat) reviewAdd();
+        else if (e.code === 'Delete' || e.code === 'Backspace') reviewDelete();
+        else if (e.code === 'Enter' && !e.repeat) confirmReview();
       }
       return;
     }
