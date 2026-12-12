@@ -53,8 +53,11 @@
     table.sheet th.pin1, table.sheet th.pin2 { z-index: 4; }
     table.sheet .pin1 { left: 0; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
     table.sheet .pin2 { left: 6.5rem; width: 11rem; min-width: 11rem; max-width: 11rem; box-shadow: 4px 0 6px -4px rgba(0,0,0,.6); }
-    table.sheet td.txt { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
-    table.sheet td.txt-sm { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
+    /* Long text wraps onto the next lines inside a fixed-width column, like Excel's "wrap text" */
+    table.sheet td.txt, table.sheet td.txt-sm { white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; line-height: 1.45; }
+    table.sheet td.txt { width: 22rem; min-width: 22rem; max-width: 22rem; }
+    table.sheet td.txt-sm { width: 14rem; min-width: 14rem; max-width: 14rem; }
+    table.sheet td { vertical-align: top; }
     .sheet-wrap::-webkit-scrollbar { height: 12px; width: 12px; }
     .sheet-wrap::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; border: 3px solid #1e293b; }
     .sheet-wrap::-webkit-scrollbar-track { background: #0f172a; }
@@ -306,7 +309,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1', cQ2: 'Q2', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；文字太長時把滑鼠移上去可看全文。',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1', cQ2: 'Q2', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
@@ -331,7 +334,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1', cQ2: 'Q2', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Hover long text to read it all.',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1', cQ2: 'Q2', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
