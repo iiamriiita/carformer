@@ -49,6 +49,7 @@
     table.sheet th, table.sheet td { border-right: 1px solid #2b3a52; white-space: nowrap; vertical-align: middle; }
     table.sheet td { background: var(--surface-1); padding: 0.4rem 0.6rem; }
     table.sheet tr.clickable:hover td { background: #243147; }
+    table.sheet tr.grp-start td { border-top: 2px solid #64748b; }
     table.sheet .pin1, table.sheet .pin2 { position: sticky; z-index: 2; }
     table.sheet th.pin1, table.sheet th.pin2 { z-index: 4; }
     table.sheet .pin1 { left: 0; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
@@ -688,10 +689,11 @@
       { k: 'cUpdated', cls: 'text-xs text-slate-400', v: (r) => esc(r.updated_at ? new Date(r.updated_at).toLocaleString() : '') }
     ];
     $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map((r) => {
+      rows.map((r, i) => {
         const s = model.scenarios.find((x) => x.scenario === r.scenario);
         const st = runStatus(r), fl = model.flags.get(r.id);
-        return `<tr class="clickable" data-run="${r.id}">${cols.map((c) => {
+        const newGroup = i > 0 && rows[i - 1].participant_id !== r.participant_id;   // divider between participants
+        return `<tr class="clickable${newGroup ? ' grp-start' : ''}" data-run="${r.id}">${cols.map((c) => {
           if (c.text) { const v = String(c.text(r) || ''); return `<td class="${c.cls}">${highlight(v, term)}</td>`; }
           return `<td class="${c.cls || ''}">${c.v(r, s, st, fl)}</td>`;
         }).join('')}</tr>`;
