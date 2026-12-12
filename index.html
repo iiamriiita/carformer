@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarFormer – Phase 1 Timestamp Marker & Data Collector</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              950: '#0a0f1d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom precision range slider styling to match sleek slate/sky-blue theme */
+    input[type="range"].precision-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #334155;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].precision-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].precision-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+    input[type="range"].precision-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    /* Custom scrollbar for log list */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-50 font-sans antialiased min-h-screen p-3 sm:p-5">
+
+  <!-- Non-blocking Toast Notification Banner (Replaces alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
+
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- 1. HEADER & SESSION METADATA -->
+    <header class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-4 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
+            <h1 class="text-lg sm:text-xl font-bold text-sky-400 tracking-tight">
+              CarFormer – Phase 1 Timestamp Marker &amp; Data Collector
+            </h1>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Timing Elicitation Study &bull; Post-Drive Video Review &amp; Qualitative Interview Logger
+          </p>
+        </div>
+
+        <!-- Session Metadata & Export Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Participant ID -->
+          <div class="flex flex-col">
+            <label for="participantId" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Participant ID</label>
+            <input
+              type="text"
+              id="participantId"
+              value="P01"
+              placeholder="e.g. P01–P24"
+              class="bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none text-slate-100 text-sm px-3 py-2 rounded-lg w-28 font-medium"
+            />
+          </div>
+
+          <!-- Scenario Category Selector -->
+          <div class="flex flex-col">
+            <label for="scenarioSelect" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Scenario Category</label>
+            <select
+              id="scenarioSelect"
+              class="bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none text-slate-100 text-sm px-3 py-2 rounded-lg"
+            >
+              <option value="NVHA – Frustrated [Town03]" selected>NVHA – Frustrated [Town03]</option>
+              <option value="BASELINE [Town10HD_Opt]">BASELINE [Town10HD_Opt]</option>
+              <option value="PVHA [Town07]">PVHA [Town07]</option>
+              <option value="PVLA [Town04]">PVLA [Town04]</option>
+              <option value="NVLA [Town11]">NVLA [Town11]</option>
+            </select>
+          </div>
+
+          <!-- Video File Uploader -->
+          <div class="flex flex-col">
+            <label for="videoInput" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Driving Recording</label>
+            <label class="flex items-center gap-2 bg-slate-900 hover:bg-slate-950 border border-slate-600 hover:border-sky-400 text-slate-200 text-sm px-3 py-2 rounded-lg cursor-pointer transition">
+              <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="videoFileName" class="truncate max-w-[150px] text-xs font-medium">Load Video...</span>
+              <input type="file" id="videoInput" accept="video/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Dual Export Buttons -->
+          <div class="flex items-end gap-2 pt-3 sm:pt-4">
+            <button
+              type="button"
+              onclick="exportJSON()"
+              class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5"
+              title="Export complete session metadata, summary statistics, markers, and interview notes as JSON"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onclick="exportCSV()"
+              class="bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5"
+              title="Export flat marker table as CSV"
+            >
+              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE GRID -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- LEFT COLUMN (7 cols): Video Player, Precision Slider, Event Tagging & Inline Response Card -->
+      <div class="xl:col-span-7 space-y-5">
+
+        <!-- 2. VIDEO PLAYER & PRECISION TIMESTAMP SELECTION SLIDER -->
+        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg space-y-3.5">
+          <!-- Video Container -->
+          <div class="relative bg-black rounded-lg overflow-hidden border border-slate-700/80 aspect-video flex items-center justify-center">
+            <video id="videoPlayer" class="w-full h-full object-contain" playsinline></video>
+            <div id="videoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center pointer-events-none">
+              <svg class="w-12 h-12 text-slate-600 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <p class="text-sm font-medium text-slate-300">No Driving Video Loaded</p>
+              <p class="text-xs text-slate-500 mt-1">Upload a CARLA screen recording above to begin timestamp review</p>
+            </div>
+          </div>
+
+          <!-- Live Time & Active Stressor Status Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-4">
+              <span>
+                Current: <strong id="currentTimeDisplay" class="text-sky-400 font-mono text-sm sm:text-base">0.00s</strong>
+              </span>
+              <span class="text-slate-500">/</span>
+              <span>
+                Duration: <strong id="durationDisplay" class="text-slate-300 font-mono">0.00s</strong>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400">Active Stressor:</span>
+              <span id="lastEventDisplay" class="inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-md font-semibold text-xs">
+                None (0.00s)
+              </span>
+            </div>
+          </div>
+
+          <!-- Interactive Precision Timestamp Selection Slider & Visual Marker Track -->
+          <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span class="font-semibold uppercase tracking-wider text-slate-300">Precision Timestamp Slider (0.01s)</span>
+              <span id="sliderPercentLabel" class="font-mono text-sky-400">0.0%</span>
+            </div>
+
+            <!-- Range Slider -->
+            <div class="relative pt-1 pb-1">
+              <input
+                type="range"
+                id="precisionSlider"
+                min="0"
+                max="100"
+                step="0.01"
+                value="0"
+                class="precision-slider"
+                aria-label="Precision timestamp selection slider"
+              />
+            </div>
+
+            <!-- Visual Timeline Marker Track -->
+            <div class="space-y-1">
+              <div
+                id="timelineMarkerTrack"
+                class="relative w-full h-5 bg-slate-950 border border-slate-700 rounded-md overflow-hidden"
+                title="Visual Timeline Track: Click any marker pin to jump directly to its timestamp"
+              >
+                <!-- Playhead indicator line -->
+                <div id="trackPlayhead" class="absolute top-0 bottom-0 w-0.5 bg-sky-400 z-10 pointer-events-none" style="left: 0%;"></div>
+                <!-- Dynamic markers injected here -->
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Stressor Event
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Preferred Support
+                  </span>
+                </div>
+                <span>Click any pin on track to jump</span>
+              </div>
+            </div>
+
+            <!-- Fine-Tune Step Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onclick="stepTime(-1.0)"
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
+              >
+                -1.0s
+              </button>
+              <button
+                type="button"
+                onclick="stepTime(-0.1)"
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
+              >
+                -0.1s
+              </button>
+              <button
+                type="button"
+                id="playPauseBtn"
+                onclick="togglePlayPause()"
+                class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-300 text-xs font-semibold px-4 py-2 rounded-lg transition flex items-center gap-1.5 min-w-[100px] justify-center"
+              >
+                <span id="playPauseIcon">▶</span>
+                <span id="playPauseText">Play</span>
+              </button>
+              <button
+                type="button"
+                onclick="stepTime(0.1)"
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
+              >
+                +0.1s
+              </button>
+              <button
+                type="button"
+                onclick="stepTime(1.0)"
+                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
+              >
+                +1.0s
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. EVENT TAGGING & PRIMARY ACTION BUTTONS -->
+          <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">1. Negative Driving Event Type</span>
+              <div id="eventTypePills" class="flex flex-wrap gap-1.5">
+                <button type="button" data-event-type="Cut-in" class="event-pill active bg-amber-500 text-slate-950 font-semibold text-xs px-2.5 py-1.5 rounded-md transition">Cut-in</button>
+                <button type="button" data-event-type="Honking" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Honking</button>
+                <button type="button" data-event-type="Sudden Braking" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Sudden Braking</button>
+                <button type="button" data-event-type="Roadblock" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Roadblock</button>
+                <button type="button" data-event-type="Other" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Other</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onclick="markStressorEvent()"
+                class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm py-3 px-4 rounded-lg shadow transition flex items-center justify-center gap-2"
+              >
+                <span>⚡ Mark Stressor Event</span>
+                <kbd class="bg-slate-950/20 text-slate-950 px-1.5 py-0.5 rounded text-xs font-mono">E</kbd>
+              </button>
+
+              <button
+                type="button"
+                onclick="openSupportResponseCard()"
+                class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm py-3 px-4 rounded-lg shadow transition flex items-center justify-center gap-2"
+              >
+                <span>💬 Mark Preferred Support</span>
+                <kbd class="bg-slate-950/20 text-slate-950 px-1.5 py-0.5 rounded text-xs font-mono">Space</kbd>
+              </button>
+            </div>
+
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Shortcuts: <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">E</kbd> logs a negative event.
+              <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">Space</kbd> pauses playback at the exact current/slider time and opens the structured interview card below.
+              <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">←</kbd>/<kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">→</kbd> scrubs &plusmn;0.1s.
+            </p>
+          </div>
+        </section>
+
+        <!-- INLINE STRUCTURED PARTICIPANT RESPONSE & INTERVIEW CARD -->
+        <section
+          id="responseCard"
+          class="bg-slate-800 border-2 border-emerald-500/60 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 transition-all"
+        >
+          <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="text-sm sm:text-base font-bold text-emerald-400">
+                Participant Response &amp; Interview Card
+              </h2>
+            </div>
+            <span class="text-xs text-slate-400">Phase 1 Follow-Up Guide</span>
+          </div>
+
+          <!-- Row 1: Event Timestamp, Event Type, Support Timestamp, Live Delay Δt -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="cardEventTime" class="block text-[11px] font-semibold text-slate-300 mb-1">Event Time (s)</label>
+              <input
+                type="number"
+                step="0.01"
+                id="cardEventTime"
+                value="0.00"
+                oninput="recalculateCardDelta()"
+                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-2.5 py-2 text-sm font-mono text-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="cardEventType" class="block text-[11px] font-semibold text-slate-300 mb-1">Event Type</label>
+              <select
+                id="cardEventType"
+                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-2.5 py-2 text-sm text-slate-100"
+              >
+                <option value="Cut-in">Cut-in</option>
+                <option value="Honking">Honking</option>
+                <option value="Sudden Braking">Sudden Braking</option>
+                <option value="Roadblock">Roadblock</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="cardSupportTime" class="block text-[11px] font-semibold text-slate-300 mb-1">Support Time (s)</label>
+              <input
+                type="number"
+                step="0.01"
+                id="cardSupportTime"
+                value="0.00"
+                oninput="recalculateCardDelta()"
+                class="w-full bg-slate-900 border border-slate-600 focus:border-emerald-400 outline-none rounded-lg px-2.5 py-2 text-sm font-mono text-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Delay &Delta;t (s)</label>
+              <div class="w-full bg-sky-500/15 border border-sky-500/40 rounded-lg px-2.5 py-2 text-sm font-mono font-bold text-sky-300 text-center">
+                <span id="cardDeltaDisplay">+0.00s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Timing Reason / Justification -->
+          <div>
+            <label for="cardReason" class="block text-xs font-semibold text-slate-200 mb-1">
+              Timing Reason / Justification <span class="text-slate-400 font-normal">(Why did the participant choose this exact moment?)</span>
+            </label>
+            <textarea
+              id="cardReason"
+              rows="2"
+              placeholder="e.g., Needed a few seconds to stabilize steering and check mirrors after the cut-in before hearing the car speak..."
+              class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none rounded-lg p-2.5 text-sm text-slate-100 placeholder-slate-500"
+            ></textarea>
+          </div>
+
+          <!-- Row 3: Primary Timing Cue -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1.5">
+              Primary Timing Cue <span class="text-slate-400 font-normal">(What did they base their timing on?)</span>
+            </label>
+            <div id="cuePills" class="flex flex-wrap gap-2">
+              <button type="button" data-cue="Traffic / Road cleared" class="cue-pill active bg-sky-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition">
+                Traffic / Road cleared
+              </button>
+              <button type="button" data-cue="Own emotions / Calmed down" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
+                Own emotions / Calmed down
+              </button>
+              <button type="button" data-cue="Vehicle speed / Control regained" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
+                Vehicle speed / Control regained
+              </button>
+              <button type="button" data-cue="Other" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
+                Other
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 4: Earlier vs. Later Reflection & Emotional State -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cardEarlierLater" class="block text-xs font-semibold text-slate-200 mb-1">
+                Earlier vs. Later Reflection
+              </label>
+              <select
+                id="cardEarlierLater"
+                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-100"
+              >
+                <option value="Just right">Just right</option>
+                <option value="Slightly earlier would be worse">Slightly earlier would be worse</option>
+                <option value="Slightly later would be worse">Slightly later would be worse</option>
+                <option value="Unsure">Unsure</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-200 mb-1">
+                Emotional State After Event <span class="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <div id="emotionPills" class="flex flex-wrap gap-1.5">
+                <button type="button" data-emotion="Frustrated" class="emotion-pill active bg-rose-500/20 text-rose-300 border border-rose-500/50 font-semibold text-xs px-2.5 py-1.5 rounded-md transition">
+                  Frustrated
+                </button>
+                <button type="button" data-emotion="Tense/Startled" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
+                  Tense/Startled
+                </button>
+                <button type="button" data-emotion="Annoyed" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
+                  Annoyed
+                </button>
+                <button type="button" data-emotion="Neutral" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
+                  Neutral
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Save Action Bar -->
+          <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-700/80">
+            <button
+              type="button"
+              onclick="resetResponseCard()"
+              class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition"
+            >
+              Clear Fields
+            </button>
+            <button
+              type="button"
+              onclick="saveMarkerEntry()"
+              class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow transition flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Save Marker Entry
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (5 cols): Recorded Markers Table, Summary Metrics & Final Interview Notes -->
+      <div class="xl:col-span-5 space-y-5 flex flex-col">
+
+        <!-- 4. RECORDED MARKERS TABLE & SUMMARY METRICS -->
+        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg flex flex-col flex-1 min-h-[420px]">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-100">Recorded Timestamps &amp; Markers</h2>
+            <span id="countLabel" class="text-xs font-medium bg-slate-900 text-sky-400 border border-slate-700 px-2.5 py-1 rounded-full">
+              0 entries
+            </span>
+          </div>
+
+          <!-- Live Summary Metrics Bar -->
+          <div class="grid grid-cols-3 gap-2.5 mb-3">
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Stressor Events</div>
+              <div id="statStressors" class="text-lg font-bold text-amber-400 font-mono mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Support Markers</div>
+              <div id="statSupports" class="text-lg font-bold text-emerald-400 font-mono mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Mean Delay &Delta;t</div>
+              <div id="statMeanDelta" class="text-lg font-bold text-sky-400 font-mono mt-0.5">—</div>
+            </div>
+          </div>
+
+          <!-- Table Wrapper -->
+          <div class="overflow-x-auto overflow-y-auto flex-1 border border-slate-700/80 rounded-lg bg-slate-900/50">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-700">
+                <tr>
+                  <th class="py-2.5 px-2.5">#</th>
+                  <th class="py-2.5 px-2.5">Type</th>
+                  <th class="py-2.5 px-2">Event</th>
+                  <th class="py-2.5 px-2">Support</th>
+                  <th class="py-2.5 px-2">Delay (&Delta;t)</th>
+                  <th class="py-2.5 px-2.5">Cue &amp; Reason</th>
+                  <th class="py-2.5 px-2 text-right">Del</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody" class="divide-y divide-slate-800">
+                <tr>
+                  <td colspan="7" class="py-10 px-4 text-center text-slate-500">
+                    No markers recorded yet. Press <strong class="text-amber-400">[E]</strong> to log a stressor or <strong class="text-emerald-400">[Space]</strong> to mark preferred support.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. FINAL POST-SESSION INTERVIEW NOTES (Saved in JSON Export) -->
+        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg">
+          <details open class="group">
+            <summary class="flex items-center justify-between cursor-pointer list-none font-bold text-sm text-sky-400">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Final Post-Session Interview Notes
+              </span>
+              <span class="text-xs text-slate-400 font-normal group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+
+            <div class="mt-3.5 space-y-3 pt-3 border-t border-slate-700/80">
+              <div>
+                <label for="noteIdealMoment" class="block text-xs font-semibold text-slate-300 mb-1">
+                  1. Ideal Moment Definition <span class="text-slate-400 font-normal">(How does the driver define the ideal moment?)</span>
+                </label>
+                <textarea
+                  id="noteIdealMoment"
+                  rows="2"
+                  placeholder="e.g., Right after hazard passes and heart rate starts settling..."
+                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="noteEventDifferences" class="block text-xs font-semibold text-slate-300 mb-1">
+                  2. Differences Between Events <span class="text-slate-400 font-normal">(Did preferred timing differ across stressors? Why?)</span>
+                </label>
+                <textarea
+                  id="noteEventDifferences"
+                  rows="2"
+                  placeholder="e.g., Wanted faster reassurance after sudden braking than after honking..."
+                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="noteDoNotSpeak" class="block text-xs font-semibold text-slate-300 mb-1">
+                  3. Moments NOT to Speak <span class="text-slate-400 font-normal">(When did they feel uncomfortable but wanted silence?)</span>
+                </label>
+                <textarea
+                  id="noteDoNotSpeak"
+                  rows="2"
+                  placeholder="e.g., While actively steering around an obstacle or checking blind spots..."
+                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
+                ></textarea>
+              </div>
+            </div>
+          </details>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      videoFileName: '',
+      duration: 0,
+      selectedEventType: 'Cut-in',
+      selectedCue: 'Traffic / Road cleared',
+      selectedEmotion: 'Frustrated',
+      lastStressor: null, // { id, eventTime, eventType }
+      entries: [] // Array of structured marker objects (both standalone stressor & paired support)
+    };
+
+    // =========================================================================
+    // DOM ELEMENT REFERENCES
+    // =========================================================================
+    const video = document.getElementById('videoPlayer');
+    const videoInput = document.getElementById('videoInput');
+    const videoFileNameEl = document.getElementById('videoFileName');
+    const videoPlaceholder = document.getElementById('videoPlaceholder');
+
+    const precisionSlider = document.getElementById('precisionSlider');
+    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+    const durationDisplay = document.getElementById('durationDisplay');
+    const sliderPercentLabel = document.getElementById('sliderPercentLabel');
+    const trackPlayhead = document.getElementById('trackPlayhead');
+    const timelineMarkerTrack = document.getElementById('timelineMarkerTrack');
+    const lastEventDisplay = document.getElementById('lastEventDisplay');
+
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseText = document.getElementById('playPauseText');
+
+    // Response Card Inputs
+    const cardEventTime = document.getElementById('cardEventTime');
+    const cardEventType = document.getElementById('cardEventType');
+    const cardSupportTime = document.getElementById('cardSupportTime');
+    const cardDeltaDisplay = document.getElementById('cardDeltaDisplay');
+    const cardReason = document.getElementById('cardReason');
+    const cardEarlierLater = document.getElementById('cardEarlierLater');
+
+    // Table & Stats
+    const logTableBody = document.getElementById('logTableBody');
+    const countLabel = document.getElementById('countLabel');
+    const statStressors = document.getElementById('statStressors');
+    const statSupports = document.getElementById('statSupports');
+    const statMeanDelta = document.getElementById('statMeanDelta');
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER (Non-blocking replacement for alert())
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-sky-400 text-slate-100',
+        success: 'bg-slate-800 border-emerald-400 text-emerald-300',
+        warning: 'bg-slate-800 border-amber-400 text-amber-300',
+        error: 'bg-slate-800 border-rose-500 text-rose-300'
+      };
+      toast.className = `${colors[type] || colors.info} border-l-4 px-4 py-3 rounded-lg shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // VIDEO LOADING & SLIDER SYNCHRONIZATION
+    // =========================================================================
+    videoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      state.videoFileName = file.name;
+      videoFileNameEl.textContent = file.name;
+      videoFileNameEl.title = file.name;
+      videoPlaceholder.classList.add('hidden');
+
+      const objectUrl = URL.createObjectURL(file);
+      video.src = objectUrl;
+      video.load();
+      showToast(`Loaded video: ${file.name}`, 'success');
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      state.duration = video.duration || 0;
+      precisionSlider.max = state.duration.toFixed(2);
+      precisionSlider.value = 0;
+      durationDisplay.textContent = `${state.duration.toFixed(2)}s`;
+      updateTimeUI(0);
+      renderTimelineTrack();
+    });
+
+    video.addEventListener('timeupdate', () => {
+      // Only update slider from video if user is not actively dragging the slider
+      if (!precisionSlider.matches(':active')) {
+        precisionSlider.value = video.currentTime.toFixed(2);
+      }
+      updateTimeUI(video.currentTime);
+    });
+
+    video.addEventListener('play', () => {
+      playPauseIcon.textContent = '⏸';
+      playPauseText.textContent = 'Pause';
+    });
+
+    video.addEventListener('pause', () => {
+      playPauseIcon.textContent = '▶';
+      playPauseText.textContent = 'Play';
+    });
+
+    // Precision Slider scrubbing
+    precisionSlider.addEventListener('input', (e) => {
+      const targetTime = parseFloat(e.target.value) || 0;
+      if (video.src) {
+        video.currentTime = targetTime;
+      }
+      updateTimeUI(targetTime);
+    });
+
+    function updateTimeUI(timeSec) {
+      const t = Math.max(0, Number(timeSec) || 0);
+      currentTimeDisplay.textContent = `${t.toFixed(2)}s`;
+      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
+      const pct = dur > 0 ? Math.min(100, Math.max(0, (t / dur) * 100)) : 0;
+      sliderPercentLabel.textContent = `${pct.toFixed(1)}%`;
+      trackPlayhead.style.left = `${pct}%`;
+    }
+
+    function getActiveTimestamp() {
+      if (video.src && !isNaN(video.currentTime)) {
+        return Number(video.currentTime.toFixed(2));
+      }
+      return Number(parseFloat(precisionSlider.value || 0).toFixed(2));
+    }
+
+    function seekToTimestamp(targetSec) {
+      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
+      const clamped = Math.min(dur, Math.max(0, Number(targetSec) || 0));
+      precisionSlider.value = clamped.toFixed(2);
+      if (video.src) {
+        video.currentTime = clamped;
+      }
+      updateTimeUI(clamped);
+    }
+
+    function stepTime(deltaSec) {
+      const current = getActiveTimestamp();
+      seekToTimestamp(current + deltaSec);
+    }
+
+    function togglePlayPause() {
+      if (!video.src) {
+        showToast('Please load a driving video first.', 'warning');
+        return;
+      }
+      if (video.paused) {
+        video.play();
+      } else {
+        video.pause();
+      }
+    }
+
+    // =========================================================================
+    // PILL SELECTORS (Event Type, Timing Cue, Emotional State)
+    // =========================================================================
+    document.querySelectorAll('#eventTypePills .event-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#eventTypePills .event-pill').forEach((b) => {
+          b.className = 'event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition';
+        });
+        btn.className = 'event-pill active bg-amber-500 text-slate-950 font-semibold text-xs px-2.5 py-1.5 rounded-md transition';
+        state.selectedEventType = btn.dataset.eventType;
+        cardEventType.value = state.selectedEventType;
+      });
+    });
+
+    document.querySelectorAll('#cuePills .cue-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cuePills .cue-pill').forEach((b) => {
+          b.className = 'cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition';
+        });
+        btn.className = 'cue-pill active bg-sky-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition';
+        state.selectedCue = btn.dataset.cue;
+      });
+    });
+
+    document.querySelectorAll('#emotionPills .emotion-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#emotionPills .emotion-pill').forEach((b) => {
+          b.className = 'emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition';
+        });
+        btn.className = 'emotion-pill active bg-rose-500/20 text-rose-300 border border-rose-500/50 font-semibold text-xs px-2.5 py-1.5 rounded-md transition';
+        state.selectedEmotion = btn.dataset.emotion;
+      });
+    });
+
+    // =========================================================================
+    // MARKING STRESSOR EVENTS & PREFERRED SUPPORT MOMENTS
+    // =========================================================================
+    function markStressorEvent() {
+      const t = getActiveTimestamp();
+      const eventType = state.selectedEventType;
+
+      const entry = {
+        uid: Date.now() + Math.random(),
+        markerCategory: 'STRESSOR',
+        eventType: eventType,
+        eventTimeSec: t,
+        supportTimeSec: null,
+        delayDeltaSec: null,
+        timingCue: null,
+        earlierVsLater: null,
+        emotionalState: null,
+        reason: ''
+      };
+
+      state.entries.push(entry);
+      state.lastStressor = { eventTime: t, eventType: eventType };
+
+      lastEventDisplay.textContent = `${eventType} @ ${t.toFixed(2)}s`;
+      cardEventTime.value = t.toFixed(2);
+      cardEventType.value = eventType;
+      recalculateCardDelta();
+
+      renderAll();
+      showToast(`Stressor logged: ${eventType} at ${t.toFixed(2)}s`, 'warning');
+    }
+
+    function openSupportResponseCard() {
+      if (video.src && !video.paused) {
+        video.pause();
+      }
+      const supportT = getActiveTimestamp();
+      const eventT = state.lastStressor ? state.lastStressor.eventTime : 0;
+      const eventType = state.lastStressor ? state.lastStressor.eventType : state.selectedEventType;
+
+      cardEventTime.value = Number(eventT).toFixed(2);
+      cardEventType.value = eventType;
+      cardSupportTime.value = Number(supportT).toFixed(2);
+      recalculateCardDelta();
+
+      // Highlight & focus the inline card
+      const card = document.getElementById('responseCard');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      cardReason.focus();
+      showToast(`Paused at ${supportT.toFixed(2)}s — complete participant response below.`, 'info');
+    }
+
+    function recalculateCardDelta() {
+      const ev = parseFloat(cardEventTime.value) || 0;
+      const sup = parseFloat(cardSupportTime.value) || 0;
+      const delta = sup - ev;
+      const sign = delta >= 0 ? '+' : '';
+      cardDeltaDisplay.textContent = `${sign}${delta.toFixed(2)}s`;
+    }
+
+    function saveMarkerEntry() {
+      const ev = Number((parseFloat(cardEventTime.value) || 0).toFixed(2));
+      const sup = Number((parseFloat(cardSupportTime.value) || 0).toFixed(2));
+      const delta = Number((sup - ev).toFixed(2));
+      const eventType = cardEventType.value || state.selectedEventType;
+      const reasonText = cardReason.value.trim() || 'No reason noted';
+
+      const entry = {
+        uid: Date.now() + Math.random(),
+        markerCategory: 'SUPPORT_PAIR',
+        eventType: eventType,
+        eventTimeSec: ev,
+        supportTimeSec: sup,
+        delayDeltaSec: delta,
+        timingCue: state.selectedCue,
+        earlierVsLater: cardEarlierLater.value,
+        emotionalState: state.selectedEmotion,
+        reason: reasonText
+      };
+
+      state.entries.push(entry);
+      renderAll();
+      resetResponseCard();
+      showToast(`Saved Support Marker (Δt = ${delta >= 0 ? '+' : ''}${delta.toFixed(2)}s)`, 'success');
+    }
+
+    function resetResponseCard() {
+      cardReason.value = '';
+      cardEarlierLater.value = 'Just right';
+    }
+
+    function deleteEntry(index) {
+      state.entries.splice(index, 1);
+      renderAll();
+      showToast('Marker removed.', 'info');
+    }
+
+    // =========================================================================
+    // RENDERING: TIMELINE TRACK, TABLE, & SUMMARY STATS
+    // =========================================================================
+    function renderAll() {
+      renderTimelineTrack();
+      renderTable();
+      renderStats();
+    }
+
+    function renderTimelineTrack() {
+      // Remove existing pins while keeping the playhead
+      timelineMarkerTrack.querySelectorAll('.timeline-pin').forEach((el) => el.remove());
+
+      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
+      if (dur <= 0) return;
+
+      state.entries.forEach((item) => {
+        // 1. Stressor pin (amber)
+        if (item.eventTimeSec !== null && item.eventTimeSec !== undefined) {
+          const pct = Math.min(100, Math.max(0, (item.eventTimeSec / dur) * 100));
+          const pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'timeline-pin absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-sm bg-amber-400 hover:bg-amber-300 border border-slate-950 z-20 cursor-pointer transition-transform hover:scale-125';
+          pin.style.left = `${pct}%`;
+          pin.title = `Stressor (${item.eventType}) @ ${item.eventTimeSec.toFixed(2)}s — Click to jump`;
+          pin.onclick = (e) => {
+            e.stopPropagation();
+            seekToTimestamp(item.eventTimeSec);
+          };
+          timelineMarkerTrack.appendChild(pin);
+        }
+
+        // 2. Support pin (emerald)
+        if (item.supportTimeSec !== null && item.supportTimeSec !== undefined) {
+          const pct = Math.min(100, Math.max(0, (item.supportTimeSec / dur) * 100));
+          const pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'timeline-pin absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-sm bg-emerald-400 hover:bg-emerald-300 border border-slate-950 z-20 cursor-pointer transition-transform hover:scale-125';
+          pin.style.left = `${pct}%`;
+          pin.title = `Preferred Support (${item.eventType}) @ ${item.supportTimeSec.toFixed(2)}s (Δt ${item.delayDeltaSec >= 0 ? '+' : ''}${item.delayDeltaSec.toFixed(2)}s) — Click to jump`;
+          pin.onclick = (e) => {
+            e.stopPropagation();
+            seekToTimestamp(item.supportTimeSec);
+          };
+          timelineMarkerTrack.appendChild(pin);
+        }
+      });
+    }
+
+    function renderTable() {
+      countLabel.textContent = `${state.entries.length} ${state.entries.length === 1 ? 'entry' : 'entries'}`;
+
+      if (state.entries.length === 0) {
+        logTableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 px-4 text-center text-slate-500">
+              No markers recorded yet. Press <strong class="text-amber-400">[E]</strong> to log a stressor or <strong class="text-emerald-400">[Space]</strong> to mark preferred support.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      logTableBody.innerHTML = '';
+      state.entries.forEach((item, idx) => {
+        const isPair = item.markerCategory === 'SUPPORT_PAIR';
+        const seekTarget = isPair ? item.supportTimeSec : item.eventTimeSec;
+        const deltaBadge = isPair
+          ? `<span class="inline-block bg-sky-500/20 text-sky-300 border border-sky-500/40 px-1.5 py-0.5 rounded font-mono font-bold">${item.delayDeltaSec >= 0 ? '+' : ''}${item.delayDeltaSec.toFixed(2)}s</span>`
+          : `<span class="text-slate-500">—</span>`;
+
+        const supportCol = isPair
+          ? `<span class="font-mono text-emerald-400 font-semibold">${item.supportTimeSec.toFixed(2)}s</span>`
+          : `<span class="text-slate-500 text-[11px]">Stressor only</span>`;
+
+        const cueAndReason = isPair
+          ? `<div class="font-medium text-slate-200">${escapeHtml(item.timingCue)}</div>
+             <div class="text-slate-400 text-[11px] line-clamp-2" title="${escapeHtml(item.reason)}">${escapeHtml(item.reason)}</div>`
+          : `<span class="text-amber-400/80 text-[11px] italic">Logged stressor event</span>`;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/80 cursor-pointer transition';
+        tr.title = `Click row to seek video to ${seekTarget.toFixed(2)}s`;
+        tr.onclick = () => seekToTimestamp(seekTarget);
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-2.5 font-mono text-slate-400">${idx + 1}</td>
+          <td class="py-2.5 px-2.5 font-semibold text-slate-200 whitespace-nowrap">${escapeHtml(item.eventType)}</td>
+          <td class="py-2.5 px-2 font-mono text-amber-400">${item.eventTimeSec.toFixed(2)}s</td>
+          <td class="py-2.5 px-2">${supportCol}</td>
+          <td class="py-2.5 px-2">${deltaBadge}</td>
+          <td class="py-2.5 px-2.5 max-w-[190px]">${cueAndReason}</td>
+          <td class="py-2.5 px-2 text-right">
+            <button
+              type="button"
+              onclick="event.stopPropagation(); deleteEntry(${idx});"
+              class="bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 px-2 py-1 rounded text-[11px] font-bold transition"
+              title="Delete entry"
+            >
+              X
+            </button>
+          </td>
+        `;
+        logTableBody.appendChild(tr);
+      });
+    }
+
+    function renderStats() {
+      const standaloneStressors = state.entries.filter((e) => e.markerCategory === 'STRESSOR').length;
+      const supportPairs = state.entries.filter((e) => e.markerCategory === 'SUPPORT_PAIR');
+      const totalStressors = standaloneStressors + supportPairs.length;
+
+      statStressors.textContent = totalStressors;
+      statSupports.textContent = supportPairs.length;
+
+      if (supportPairs.length > 0) {
+        const sum = supportPairs.reduce((acc, cur) => acc + cur.delayDeltaSec, 0);
+        const mean = sum / supportPairs.length;
+        statMeanDelta.textContent = `${mean >= 0 ? '+' : ''}${mean.toFixed(2)}s`;
+      } else {
+        statMeanDelta.textContent = '—';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // SUMMARY STATISTICS COMPUTATION (Mean & SD per event type for Phase 2)
+    // =========================================================================
+    function computeSummaryStats() {
+      const supportPairs = state.entries.filter((e) => e.markerCategory === 'SUPPORT_PAIR');
+      const byEventType = {};
+
+      supportPairs.forEach((item) => {
+        if (!byEventType[item.eventType]) {
+          byEventType[item.eventType] = [];
+        }
+        byEventType[item.eventType].push(item.delayDeltaSec);
+      });
+
+      const statsPerEvent = {};
+      Object.keys(byEventType).forEach((type) => {
+        const vals = byEventType[type];
+        const n = vals.length;
+        const mean = vals.reduce((a, b) => a + b, 0) / n;
+        const variance = n > 1
+          ? vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (n - 1)
+          : 0;
+        const sd = Math.sqrt(variance);
+        statsPerEvent[type] = {
+          count: n,
+          mean_delay_sec: Number(mean.toFixed(3)),
+          sd_delay_sec: Number(sd.toFixed(3)),
+          delays_sec: vals
+        };
+      });
+
+      const allDelays = supportPairs.map((p) => p.delayDeltaSec);
+      const overallMean = allDelays.length
+        ? Number((allDelays.reduce((a, b) => a + b, 0) / allDelays.length).toFixed(3))
+        : null;
+
+      return {
+        total_entries: state.entries.length,
+        total_stressor_logs: state.entries.filter((e) => e.markerCategory === 'STRESSOR').length,
+        total_support_pairs: supportPairs.length,
+        overall_mean_delay_sec: overallMean,
+        by_event_type: statsPerEvent
+      };
+    }
+
+    // =========================================================================
+    // JSON & CSV EXPORT FUNCTIONALITY
+    // =========================================================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJSON() {
+      const pid = (document.getElementById('participantId').value || 'P01').trim();
+      const scenario = document.getElementById('scenarioSelect').value;
+
+      const payload = {
+        metadata: {
+          study: 'CarFormer Phase 1',
+          participant_id: pid,
+          scenario: scenario,
+          video_filename: state.videoFileName || null,
+          video_duration_sec: Number((state.duration || 0).toFixed(2)),
+          exported_at: new Date().toISOString()
+        },
+        summary_stats: computeSummaryStats(),
+        markers: state.entries.map((entry, idx) => ({
+          index: idx + 1,
+          marker_category: entry.markerCategory,
+          event_type: entry.eventType,
+          event_time_sec: entry.eventTimeSec,
+          support_time_sec: entry.supportTimeSec,
+          delay_delta_sec: entry.delayDeltaSec,
+          timing_cue: entry.timingCue,
+          earlier_vs_later: entry.earlierVsLater,
+          emotional_state: entry.emotionalState,
+          reason: entry.reason
+        })),
+        final_post_session_interview: {
+          ideal_moment_definition: document.getElementById('noteIdealMoment').value.trim(),
+          differences_between_events: document.getElementById('noteEventDifferences').value.trim(),
+          moments_not_to_speak: document.getElementById('noteDoNotSpeak').value.trim()
+        }
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const filename = `${pid}_Phase1_Data.json`;
+      triggerDownload(blob, filename);
+      showToast(`Exported ${filename}`, 'success');
+    }
+
+    function exportCSV() {
+      if (state.entries.length === 0) {
+        showToast('No markers recorded yet to export.', 'warning');
+        return;
+      }
+      const pid = (document.getElementById('participantId').value || 'P01').trim();
+      const scenario = document.getElementById('scenarioSelect').value;
+
+      const headers = [
+        'Participant_ID',
+        'Scenario',
+        'Index',
+        'Marker_Category',
+        'Event_Type',
+        'Event_Time_Sec',
+        'Support_Time_Sec',
+        'Delay_Delta_Sec',
+        'Timing_Cue',
+        'Earlier_Vs_Later',
+        'Emotional_State',
+        'Reason'
+      ];
+
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '';
+        const str = String(val);
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+
+      let csv = headers.join(',') + '\n';
+      state.entries.forEach((r, idx) => {
+        const row = [
+          escapeCsv(pid),
+          escapeCsv(scenario),
+          idx + 1,
+          escapeCsv(r.markerCategory),
+          escapeCsv(r.eventType),
+          r.eventTimeSec !== null ? r.eventTimeSec.toFixed(2) : '',
+          r.supportTimeSec !== null ? r.supportTimeSec.toFixed(2) : '',
+          r.delayDeltaSec !== null ? r.delayDeltaSec.toFixed(2) : '',
+          escapeCsv(r.timingCue),
+          escapeCsv(r.earlierVsLater),
+          escapeCsv(r.emotionalState),
+          escapeCsv(r.reason)
+        ];
+        csv += row.join(',') + '\n';
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const filename = `${pid}_Phase1_Timestamps.csv`;
+      triggerDownload(blob, filename);
+      showToast(`Exported ${filename}`, 'success');
+    }
+
+    // =========================================================================
+    // KEYBOARD SHORTCUTS (Safely disabled while typing in form fields)
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      const activeTag = document.activeElement ? document.activeElement.tagName.toUpperCase() : '';
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) &&
+                       document.activeElement.type !== 'range' &&
+                       document.activeElement.type !== 'file';
+      if (isTyping) return;
+
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        markStressorEvent();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        openSupportResponseCard();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stepTime(-0.1);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stepTime(0.1);
+      }
+    });
+  </script>
+</body>
+</html>
