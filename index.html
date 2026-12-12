@@ -119,7 +119,7 @@
       </div>
 
       <!-- Stepper -->
-      <nav id="stepper" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></nav>
+      <nav id="stepper" class="card !py-4 !px-2"></nav>
 
       <!-- PANEL: CHECK-IN -->
       <div id="panelCheckin" class="card space-y-4 hidden">
@@ -232,23 +232,10 @@
           </label>
         </div>
 
-        <!-- Step C: scenario interview -->
-        <div class="card space-y-4">
+        <!-- Step C: researcher notes (interview answers are filled in later on the analysis page) -->
+        <div class="card space-y-3">
           <h3 class="text-sm font-bold text-violet-300" data-i18n="stepC"></h3>
-          <div id="markedQuestions" class="space-y-4">
-            <div>
-              <div class="q-box"><div class="text-sm font-semibold">Q1 · <span data-q="q1" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q1" data-lang="en"></div></div>
-              <textarea rows="3" class="field" data-r="q1_why"></textarea>
-            </div>
-            <div>
-              <div class="q-box"><div class="text-sm font-semibold">Q2 · <span data-q="q2" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q2" data-lang="en"></div></div>
-              <textarea rows="3" class="field" data-r="q2_earlier_later"></textarea>
-            </div>
-          </div>
-          <div id="noMarkQuestion" class="hidden">
-            <div class="q-box"><div class="text-sm font-semibold"><span data-q="nomark" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="nomark" data-lang="en"></div></div>
-            <textarea rows="3" class="field" data-r="no_mark_why"></textarea>
-          </div>
+          <p class="text-xs text-slate-400" data-i18n="stepCHint"></p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="lbl" data-i18n="observations"></label><textarea rows="2" class="field" data-r="conductor_observations"></textarea></div>
             <div><label class="lbl" data-i18n="notes"></label><textarea rows="2" class="field" data-r="notes"></textarea></div>
@@ -257,28 +244,7 @@
 
         <div class="flex justify-between">
           <button type="button" class="btn btn-ghost" onclick="goStep(state.step - 1)">← <span data-i18n="back"></span></button>
-          <button type="button" id="runNextBtn" class="btn btn-primary" onclick="goStep(state.step + 1)"></button>
-        </div>
-      </div>
-
-      <!-- PANEL: CLOSING INTERVIEW -->
-      <div id="panelClosing" class="card space-y-4 hidden">
-        <h2 class="text-base font-bold" data-i18n="closingTitle"></h2>
-        <div>
-          <div class="q-box"><div class="text-sm font-semibold">Q3 · <span data-q="q3" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q3" data-lang="en"></div></div>
-          <textarea rows="4" class="field" data-p="q3_timing_preference"></textarea>
-        </div>
-        <div>
-          <div class="q-box"><div class="text-sm font-semibold">Q4 · <span data-q="q4" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q4" data-lang="en"></div></div>
-          <textarea rows="4" class="field" data-p="q4_silent_moments"></textarea>
-        </div>
-        <div>
-          <div class="q-box"><div class="text-sm font-semibold">Q5 · <span data-q="q5" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q5" data-lang="en"></div></div>
-          <textarea rows="3" class="field" data-p="q5_other"></textarea>
-        </div>
-        <div class="flex justify-between pt-2">
-          <button type="button" class="btn btn-ghost" onclick="goStep(3)">← <span data-i18n="back"></span></button>
-          <button type="button" class="btn btn-go" onclick="finishSession()" data-i18n="finishSession"></button>
+          <button type="button" id="runNextBtn" class="btn btn-primary" onclick="state.step < 3 ? goStep(state.step + 1) : finishSession()"></button>
         </div>
       </div>
 
@@ -287,9 +253,10 @@
         <div class="text-4xl">✓</div>
         <h2 class="text-lg font-bold" data-i18n="doneTitle"></h2>
         <div id="doneSummary" class="text-sm text-slate-300 space-y-1"></div>
+        <p class="text-xs text-slate-400" data-i18n="doneInterviewNote"></p>
         <p id="doneSync" class="text-sm"></p>
         <div class="flex justify-center gap-2 pt-2">
-          <button type="button" class="btn btn-ghost" onclick="goStep(4)" data-i18n="backToInterview"></button>
+          <button type="button" class="btn btn-ghost" onclick="goStep(3)" data-i18n="backToLast"></button>
           <button type="button" class="btn btn-primary" onclick="closeParticipant()" data-i18n="nextParticipant"></button>
         </div>
       </div>
@@ -369,7 +336,7 @@
       checkinTitle: '報到', sessionDate: '日期', startTime: '開始時間', consentSigned: '已簽同意書', recordingConsent: '同意錄影', practiceDone: '已完成練習駕駛',
       scenarioOrder: '情境順序', orderLocked: '已有標記資料，改順序只會改顯示順序與 run 編號。', eyeTracking: '眼動檔案（如有）', technicalIssues: '技術問題',
       nextScenario1: '開始情境 1',
-      stepCheckin: '報到', stepClosing: '結尾訪談', stepScenario: '情境',
+      stepCheckin: '報到', stepDone: '完成', stepClosing: '結尾訪談', stepScenario: '情境',
       statusTodo: '未開始', statusMarked: '已標記', statusNoMark: '未標記', statusInvalid: '無效', statusDone: '完成',
       markInvalid: '此 run 無效（技術問題等）',
       stepA: '1. 載入錄影、確認事件發生時間', loadVideo: '選擇錄影檔', noVideo: '請先選擇這個情境的駕駛錄影（影片只在這台電腦播放，不會上傳）',
@@ -380,10 +347,10 @@
       stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會切成全螢幕，只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記。研究人員按 Esc 可提前結束。',
       startMarking: '開始受測者標記（全螢幕）', redoMarking: '重新標記', markedTime: 'Marked time（第一次標記）', allMarks: '全部標記',
       noMomentMarked: '受測者沒有標記任何時刻（No moment marked）',
-      stepC: '3. 情境訪談', observations: 'Conductor observations', notes: 'Notes',
+      stepC: '3. 研究人員備註（選填）', stepCHint: '訪談（Q1–Q5）不用現在填，之後在分析頁補。這裡只記當下觀察到的事。', observations: 'Conductor observations', notes: 'Notes',
       back: '上一步', nextScenario: '下一個情境', toClosing: '前往結尾訪談',
       closingTitle: '結尾訪談', finishSession: '完成 Session',
-      doneTitle: 'Session 完成', backToInterview: '回到結尾訪談', nextParticipant: '下一位受測者',
+      doneTitle: 'Session 完成', backToLast: '回到情境 3', doneInterviewNote: '訪談回答（Q1–Q5）請之後由研究團隊補填。', nextParticipant: '下一位受測者',
       overlayEsc: '研究人員：按 Esc 結束',
       syncOffline: '未連線', syncSignedOut: '未登入', syncIdle: '已連線', syncing: '同步中…', syncFailed: '同步失敗（{n} 筆待同步）', syncPending: '{n} 筆待同步', syncSaved: '已全部存到雲端 {t}',
       redoConfirm: '確定要清除這個情境的所有標記並重新開始嗎？', exitConfirm: '要結束受測者標記嗎？已標記的時間會保留。',
@@ -402,7 +369,7 @@
       checkinTitle: 'Check-in', sessionDate: 'Date', startTime: 'Start time', consentSigned: 'Consent signed', recordingConsent: 'Recording consent', practiceDone: 'Practice drive done',
       scenarioOrder: 'Scenario order', orderLocked: 'Marks already exist; changing the order only changes display order and run numbers.', eyeTracking: 'Eye-tracking file (if any)', technicalIssues: 'Technical issues',
       nextScenario1: 'Start scenario 1',
-      stepCheckin: 'Check-in', stepClosing: 'Closing interview', stepScenario: 'Scenario',
+      stepCheckin: 'Check-in', stepDone: 'Finish', stepClosing: 'Closing interview', stepScenario: 'Scenario',
       statusTodo: 'Not started', statusMarked: 'Marked', statusNoMark: 'No mark', statusInvalid: 'Invalid', statusDone: 'Done',
       markInvalid: 'Run invalid (technical issue etc.)',
       stepA: '1. Load recording & confirm event onset', loadVideo: 'Choose recording', noVideo: 'Choose this scenario’s driving recording first (it plays on this computer only and is never uploaded)',
@@ -413,10 +380,10 @@
       stepB: '2. Participant marking', stepBHint: 'The screen switches to full screen showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark. Researchers press Esc to stop early.',
       startMarking: 'Start participant marking (full screen)', redoMarking: 'Redo marking', markedTime: 'Marked time (first mark)', allMarks: 'All marks',
       noMomentMarked: 'Participant marked no moment',
-      stepC: '3. Scenario interview', observations: 'Conductor observations', notes: 'Notes',
+      stepC: '3. Researcher notes (optional)', stepCHint: 'Interview answers (Q1–Q5) are filled in later on the analysis page. Only note what you observe now.', observations: 'Conductor observations', notes: 'Notes',
       back: 'Back', nextScenario: 'Next scenario', toClosing: 'Go to closing interview',
       closingTitle: 'Closing interview', finishSession: 'Finish session',
-      doneTitle: 'Session complete', backToInterview: 'Back to interview', nextParticipant: 'Next participant',
+      doneTitle: 'Session complete', backToLast: 'Back to scenario 3', doneInterviewNote: 'Interview answers (Q1–Q5) are filled in later by the study team.', nextParticipant: 'Next participant',
       overlayEsc: 'Researcher: press Esc to stop',
       syncOffline: 'Offline', syncSignedOut: 'Signed out', syncIdle: 'Connected', syncing: 'Syncing…', syncFailed: 'Sync failed ({n} pending)', syncPending: '{n} pending', syncSaved: 'All saved to cloud {t}',
       redoConfirm: 'Clear all marks for this scenario and start again?', exitConfirm: 'Stop participant marking? Marks so far are kept.',
@@ -438,7 +405,7 @@
 
   const state = {
     pid: null,
-    step: 0,                 // 0 check-in · 1..3 scenarios in order · 4 closing · 5 done
+    step: 0,                 // 0 check-in · 1..3 scenarios in order · 4 done
     participant: null,
     runs: {},                // scenario → run row
     marks: {},               // scenario → [{id, run_id, time_sec, created_at}]
@@ -691,7 +658,7 @@
       // Make sure all three runs exist
       ensureRuns();
       state.step = backup && typeof backup.step === 'number' ? Math.min(backup.step, 4) : (p ? firstOpenStep() : 0);
-      if (state.participant.completed_at && !(backup && typeof backup.step === 'number')) state.step = 5;
+      if (state.participant.completed_at && !(backup && typeof backup.step === 'number')) state.step = 4;
 
       showScreen('screenSession');
       renderSession();
@@ -722,7 +689,7 @@
     for (let i = 0; i < list.length; i++) {
       if (runStatus(list[i].scenario) === 'todo') return i + 1;
     }
-    return 4;
+    return 3;
   }
 
   async function closeParticipant() {
@@ -823,7 +790,7 @@
 
   function goStep(n) {
     if (n < 0) n = 0;
-    if (n > 5) n = 5;
+    if (n > 4) n = 4;
     pauseResearcherVideo();
     state.step = n;
     persistLocal();
@@ -840,27 +807,42 @@
 
     $('panelCheckin').classList.toggle('hidden', state.step !== 0);
     $('panelRun').classList.toggle('hidden', !(state.step >= 1 && state.step <= 3));
-    $('panelClosing').classList.toggle('hidden', state.step !== 4);
-    $('panelDone').classList.toggle('hidden', state.step !== 5);
+    $('panelDone').classList.toggle('hidden', state.step !== 4);
 
     if (state.step === 0) renderCheckin();
     if (state.step >= 1 && state.step <= 3) renderRun();
-    if (state.step === 4) fillParticipantFields($('panelClosing'));
-    if (state.step === 5) renderDone();
+    if (state.step === 4) renderDone();
   }
 
   function renderStepper() {
     const items = [{ label: t('stepCheckin'), status: state.participant.consent_signed ? 'done' : 'todo' }];
-    orderedScenarios().forEach((s, i) => items.push({ label: `${i + 1}. ${lang === 'zh' ? s.name_zh : s.name_en}`, status: runStatus(s.scenario) }));
-    items.push({ label: t('stepClosing'), status: state.participant.completed_at ? 'done' : 'todo' });
+    orderedScenarios().forEach((s) => items.push({ label: lang === 'zh' ? s.name_zh : s.name_en, status: runStatus(s.scenario) }));
+    items.push({ label: t('stepDone'), status: state.participant.completed_at ? 'done' : 'todo' });
     const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
     const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
-    const activeIdx = Math.min(state.step, 4);
-    $('stepper').innerHTML = items.map((it, i) => `
-      <button type="button" onclick="goStep(${i})" class="text-left rounded-lg border px-3 py-2 transition ${i === activeIdx ? 'border-sky-400 bg-sky-500/10' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}">
-        <div class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(it.label)}</div>
-        <div class="text-[11px] ${statusColor[it.status]}">${it.status === 'todo' ? '○' : it.status === 'invalid' ? '✕' : '●'} ${escapeHtml(statusText[it.status])}</div>
-      </button>`).join('');
+    const circle = {
+      todo: 'border-slate-600 bg-slate-900 text-slate-400',
+      marked: 'border-emerald-400 bg-emerald-500 text-slate-950',
+      done: 'border-emerald-400 bg-emerald-500 text-slate-950',
+      nomark: 'border-amber-400 bg-amber-400/15 text-amber-300',
+      invalid: 'border-rose-400 bg-rose-500/15 text-rose-300'
+    };
+    const icon = (it, i) => ({ marked: '✓', done: '✓', nomark: '–', invalid: '✕' })[it.status] || String(i + 1);
+    const active = Math.min(state.step, items.length - 1);
+    const doneish = (st) => st !== 'todo';
+    $('stepper').innerHTML = `<ol class="flex items-start">${items.map((it, i) => {
+      const isActive = i === active;
+      const line = i < items.length - 1
+        ? `<span class="absolute top-[17px] left-[calc(50%+22px)] right-[calc(-50%+22px)] h-0.5 rounded ${doneish(it.status) ? 'bg-emerald-500/70' : 'bg-slate-700'}"></span>` : '';
+      return `<li class="relative flex-1 min-w-0">
+        ${line}
+        <button type="button" onclick="goStep(${i})" class="group w-full flex flex-col items-center gap-1.5 px-1 focus:outline-none" ${isActive ? 'aria-current="step"' : ''}>
+          <span class="relative z-10 flex items-center justify-center w-9 h-9 rounded-full border-2 text-sm font-bold transition ${circle[it.status]} ${isActive ? 'ring-4 ring-sky-400/40 !border-sky-400' : 'group-hover:border-slate-400'}">${icon(it, i)}</span>
+          <span class="text-xs sm:text-sm font-semibold text-center leading-tight ${isActive ? 'text-sky-300' : 'text-slate-200'} truncate max-w-full">${i >= 1 && i <= 3 ? `${i}. ` : ''}${escapeHtml(it.label)}</span>
+          <span class="text-[11px] ${statusColor[it.status]} hidden sm:block">${escapeHtml(statusText[it.status])}</span>
+        </button>
+      </li>`;
+    }).join('')}</ol>`;
   }
 
   function fillParticipantFields(root) {
@@ -893,7 +875,8 @@
     $('runHeading').textContent = `${t('stepScenario')} ${state.step} / 3 · ${scenarioName(s)}`;
     $('runSubheading').textContent = `Run #${run.run_number}`;
     $('runInvalid').checked = !run.run_valid;
-    $('runNextBtn').textContent = state.step < 3 ? `${t('nextScenario')} →` : `${t('toClosing')} →`;
+    $('runNextBtn').textContent = state.step < 3 ? `${t('nextScenario')} →` : `${t('finishSession')} ✓`;
+    $('runNextBtn').className = `btn ${state.step < 3 ? 'btn-primary' : 'btn-go'}`;
 
     // video
     const url = videoUrls[s.scenario];
@@ -943,8 +926,6 @@
     $('noMomentCheck').checked = Boolean(run.no_moment_marked);
     $('noMomentCheck').disabled = list.length > 0;
     $('redoMarkBtn').classList.toggle('hidden', !(list.length || run.no_moment_marked));
-    $('markedQuestions').classList.toggle('hidden', Boolean(run.no_moment_marked));
-    $('noMarkQuestion').classList.toggle('hidden', !run.no_moment_marked);
   }
 
   function renderDone() {
@@ -1151,7 +1132,7 @@
     if (!allDone && !confirm(t('finishNotAll'))) return;
     state.participant.completed_at = new Date().toISOString();
     markParticipantDirty();
-    goStep(5);
+    goStep(4);
     await syncNow();
     renderDone();
   }
@@ -1237,7 +1218,7 @@
       state.syncing = false;
       persistLocal();
       updateSyncUI();
-      if (state.step === 5 && state.pid) renderDone();
+      if (state.step === 4 && state.pid) renderDone();
       if (state.resync) { state.resync = false; syncNow(); }
     }
   }

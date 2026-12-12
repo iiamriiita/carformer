@@ -107,7 +107,7 @@
 
       <!-- TAB: OVERVIEW -->
       <div id="tab-overview" class="space-y-5">
-        <div id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
 
         <div class="card">
           <h2 class="text-base font-bold mb-1" data-i18n="summaryTitle"></h2>
@@ -170,6 +170,24 @@
     </section>
   </main>
 
+  <!-- PARTICIPANT INTERVIEW MODAL -->
+  <div id="pModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-start justify-center p-4 overflow-y-auto">
+    <div class="card w-full max-w-2xl my-8 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div><div id="pTitle" class="text-lg font-bold"></div><div class="text-xs text-slate-400" data-i18n="overallTitle"></div></div>
+        <button type="button" class="text-slate-400 hover:text-white text-xl leading-none" onclick="closePModal()">×</button>
+      </div>
+      <div><label class="lbl" data-qlabel="q3"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q3"></div><textarea id="pQ3" rows="4" class="field"></textarea></div>
+      <div><label class="lbl" data-qlabel="q4"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q4"></div><textarea id="pQ4" rows="4" class="field"></textarea></div>
+      <div><label class="lbl" data-qlabel="q5"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q5"></div><textarea id="pQ5" rows="3" class="field"></textarea></div>
+      <div><label class="lbl" data-i18n="pIssues"></label><input id="pIssues" class="field" /></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-ghost" onclick="closePModal()" data-i18n="cancel"></button>
+        <button type="button" class="btn btn-primary" id="pSave" onclick="savePModal()" data-i18n="save"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- RUN DETAIL MODAL -->
   <div id="runModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-start justify-center p-4 overflow-y-auto">
     <div class="card w-full max-w-2xl my-8 space-y-4">
@@ -182,7 +200,15 @@
       </div>
       <div id="mStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
       <div id="mMarks" class="text-xs text-slate-400"></div>
-      <div id="mAnswers" class="space-y-3 text-sm"></div>
+      <div class="border-t border-slate-700 pt-4 space-y-3">
+        <div class="text-xs font-semibold text-slate-300" data-i18n="interviewTitle"></div>
+        <div id="mMarkedQs" class="space-y-3">
+          <div><label class="lbl" data-qlabel="q1"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q1"></div><textarea id="mQ1" rows="3" class="field"></textarea></div>
+          <div><label class="lbl" data-qlabel="q2"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q2"></div><textarea id="mQ2" rows="3" class="field"></textarea></div>
+        </div>
+        <div id="mNoMarkQ"><label class="lbl" data-qlabel="nomark"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="nomark"></div><textarea id="mNoMarkWhy" rows="3" class="field"></textarea></div>
+        <div><label class="lbl" data-qlabel="obs"></label><textarea id="mObs" rows="2" class="field"></textarea></div>
+      </div>
       <div class="border-t border-slate-700 pt-4 space-y-3">
         <div class="text-xs font-semibold text-slate-300" data-i18n="corrections"></div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -224,6 +250,16 @@
     q5: { zh: 'Q5 其他', en: 'Q5 Anything else' }
   };
 
+  // Full question wording (same as the experiment protocol), shown when typing answers in
+  const Q_FULL = {
+    q1: { zh: '你為什麼選擇這個時刻？是什麼讓這個時刻合適？（例如：交通狀況、你的情緒狀態、車速）', en: 'Why did you choose this specific moment? What made it appropriate? (e.g. traffic conditions, your emotional state, vehicle speed)' },
+    q2: { zh: '如果助理早一點或晚一點開口，你覺得會有什麼不同？', en: 'How do you think it would have been different if the agent had spoken up a bit earlier or later?' },
+    nomark: { zh: '這個情境中你沒有標記任何時刻，可以說明原因嗎？', en: "You didn't mark any moments here; could you explain why?" },
+    q3: { zh: '您會希望助理依情境不同而在不同時間說話嗎？為什麼？如果所有情境都用同一個時間點呢？', en: 'Do you have a preference regarding when the agent should speak across these three different scenarios? Why is that? What if the same moment were used in all scenarios?' },
+    q4: { zh: '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', en: 'Are there any moments where, even though you feel uncomfortable, you would prefer the agent not to speak up? Why?' },
+    q5: { zh: '還有其他想分享的嗎？', en: 'Is there anything else you would like to share?' }
+  };
+
   const I18N = {
     zh: {
       appSubtitle: '分析頁 · 研究團隊', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
@@ -241,11 +277,11 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點任一列可查看詳細資料、改為無效或修正事件時間。', rows: '{n} 列',
+      tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '練習', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
-      corrections: '修正', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
+      corrections: '修正', interviewTitle: '情境訪談（之後補填）', interviewPending: '訪談待補', kpiInterviewSub: '點此查看', pInterview: '訪談', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
       saved: '已儲存', saveFailed: '儲存失敗：{e}', loadFailed: '載入失敗：{e}', schemaMissing: '資料庫還沒更新：請先在 Supabase SQL Editor 執行 supabase/schema.sql。',
       loadedAt: '更新於 {t}', marks: '全部標記', onsetSrcPreset: '預設值', onsetSrcManual: '手動修正', noAnswer: '（未填）', exported: '已匯出 {f}'
     },
@@ -265,11 +301,11 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click a row to see details, mark it invalid or correct the event onset.', rows: '{n} rows',
+      tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Practice', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
-      corrections: 'Corrections', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
+      corrections: 'Corrections', interviewTitle: 'Scenario interview (fill in afterwards)', interviewPending: 'Interview to fill', kpiInterviewSub: 'click to view', pInterview: 'Interview', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
       saved: 'Saved', saveFailed: 'Save failed: {e}', loadFailed: 'Could not load: {e}', schemaMissing: 'Database not set up yet: run supabase/schema.sql in the Supabase SQL Editor first.',
       loadedAt: 'Updated {t}', marks: 'All marks', onsetSrcPreset: 'default', onsetSrcManual: 'manual', noAnswer: '(empty)', exported: 'Exported {f}'
     }
@@ -426,10 +462,11 @@
       { label: t('kpiParticipants'), value: real.length, sub: t('kpiOf', { n: model.pids.length }) },
       { label: t('kpiRuns'), value: done, sub: t('kpiOf', { n: planned }) },
       { label: t('kpiNoMark'), value: model.runs.filter((r) => runStatus(r) === 'nomark').length, sub: '' },
-      { label: t('kpiInvalid'), value: model.runs.filter((r) => runStatus(r) === 'invalid').length, sub: '' }
+      { label: t('kpiInvalid'), value: model.runs.filter((r) => runStatus(r) === 'invalid').length, sub: '' },
+      { label: t('interviewPending'), value: model.runs.filter(runInterviewPending).length + model.pids.filter((p) => overallPending(model.pMap.get(p))).length, sub: t('kpiInterviewSub'), go: 'interview' }
     ];
     $('kpis').innerHTML = items.map((k) => `
-      <div class="card !py-3">
+      <div class="card !py-3 ${k.go ? 'cursor-pointer hover:border-amber-400/60' : ''}" ${k.go ? 'data-go="interview"' : ''}>
         <div class="text-xs text-slate-400">${esc(k.label)}</div>
         <div class="text-2xl font-semibold mt-0.5">${k.value} <span class="text-xs font-normal text-slate-500">${esc(k.sub)}</span></div>
       </div>`).join('');
@@ -549,8 +586,6 @@
       if (st === 'invalid') return;
       if (isNum(r.delta_sec) && r.delta_sec < 0) items.push({ level: 'critical', label: t('qNeg'), r });
       if (isNum(r.marked_time_sec) && !isNum(r.event_onset_sec)) items.push({ level: 'critical', label: t('qNoOnset'), r });
-      if (st === 'marked' && !String(r.q1_why || '').trim()) items.push({ level: 'warning', label: t('qNoQ1'), r });
-      if (st === 'nomark' && !String(r.no_mark_why || '').trim()) items.push({ level: 'warning', label: t('qNoWhy'), r });
       if (st === 'todo' && model.pMap.get(r.participant_id)?.completed_at) items.push({ level: 'warning', label: t('qTodo'), r });
       if (r.onset_source === 'manual') items.push({ level: 'info', label: t('qManual'), r });
     });
@@ -580,7 +615,7 @@
     ['fScenario', 'qScenario'].forEach((id) => { const v = $(id).value; $(id).innerHTML = scOpts; $(id).value = v; });
     const stV = $('fStatus').value;
     $('fStatus').innerHTML = `<option value="">${esc(t('all'))}</option>` + ['marked', 'nomark', 'invalid', 'todo'].map((st) => `<option value="${st}">${esc(statusLabel(st))}</option>`).join('')
-      + `<option value="outlier">${esc(t('flagOutlier'))}</option>`;
+      + `<option value="outlier">${esc(t('flagOutlier'))}</option><option value="interview">${esc(t('interviewPending'))}</option>`;
     $('fStatus').value = stV;
     const qV = $('qQuestion').value;
     $('qQuestion').innerHTML = `<option value="">${esc(t('all'))}</option>` + ['q1', 'q2', 'nomark', 'obs'].map((k) => `<option value="${k}">${esc(Q[k][lang])}</option>`).join('');
@@ -596,9 +631,9 @@
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const rows = sortedRuns().filter((r) => (!fs || r.scenario === fs)
       && (!fp || r.participant_id.toUpperCase().includes(fp))
-      && (!fst || (fst === 'outlier' ? model.flags.get(r.id).outlier : runStatus(r) === fst)));
+      && (!fst || (fst === 'outlier' ? model.flags.get(r.id).outlier : fst === 'interview' ? runInterviewPending(r) : runStatus(r) === fst)));
     $('tableCount').textContent = t('rows', { n: rows.length });
-    const head = ['cId', 'cScenario', 'cRun', 'cOnset', 'cMarked', 'cDelta', 'cStatus', 'cFlag', 'cQ1'];
+    const head = ['cId', 'cScenario', 'cRun', 'cOnset', 'cMarked', 'cDelta', 'cStatus', 'cFlag', 'pInterview', 'cQ1'];
     $('runsTable').innerHTML = `<thead><tr>${head.map((h, i) => `<th class="${i >= 2 && i <= 5 ? 'text-right' : ''}">${esc(t(h))}${i >= 3 && i <= 5 ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
       rows.map((r) => {
         const s = model.scenarios.find((x) => x.scenario === r.scenario);
@@ -609,7 +644,7 @@
           <td class="font-semibold">${esc(r.participant_id)}</td><td class="whitespace-nowrap">${esc(scName(s))}</td><td class="num">${r.run_number ?? ''}</td>
           <td class="num">${f2(r.event_onset_sec)}${r.onset_source === 'manual' ? '<span class="text-amber-300" title="manual">*</span>' : ''}</td>
           <td class="num">${f2(r.marked_time_sec)}</td><td class="num font-semibold">${sgn(r.delta_sec)}</td>
-          <td><span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span></td><td>${flag}</td>
+          <td><span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span></td><td>${flag}</td><td>${runInterviewPending(r) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')}</td>
           <td class="text-xs text-slate-300 max-w-[360px]"><div class="line-clamp-2">${esc(r.q1_why || (r.no_moment_marked ? r.no_mark_why : '') || '')}</div></td></tr>`;
       }).join('') + '</tbody>';
   }
@@ -641,20 +676,38 @@
     $('qualList').innerHTML = cards.join('') || `<div class="text-sm text-slate-500">${esc(t('noData'))}</div>`;
   }
 
+  // ----- Interview completeness (answers are typed in here after the session) -----
+  function runInterviewPending(r) {
+    const st = runStatus(r);
+    if (st === 'marked') return !String(r.q1_why || '').trim() || !String(r.q2_earlier_later || '').trim();
+    if (st === 'nomark') return !String(r.no_mark_why || '').trim();
+    return false;
+  }
+  function overallPending(p) { return Boolean(p && p.completed_at) && !String(p.q3_timing_preference || '').trim(); }
+  function pendingFor(pid) {
+    return model.runs.filter((r) => r.participant_id === pid && runInterviewPending(r)).length + (overallPending(model.pMap.get(pid)) ? 1 : 0);
+  }
+  function interviewPill(n) {
+    return n ? `<span class="pill" style="color:var(--status-warning);border-color:rgba(251,179,21,.45)">! ${esc(t('interviewPending'))}${n > 1 ? ` ×${n}` : ''}</span>`
+      : `<span class="text-xs text-emerald-300">✓</span>`;
+  }
+
   // ----- Participants tab -----
   function renderPeople() {
     const yn = (v) => v === true ? '<span class="text-emerald-300">Y</span>' : v === false ? '<span class="text-slate-500">N</span>' : '';
     const ps = model.pids.map((pid) => model.pMap.get(pid)).filter(Boolean);
-    const head = ['cId', 'pDate', 'pConductor', 'pNoteTaker', 'pConsent', 'pRec', 'pPractice', 'pOrder', 'pIssues', 'pDone'];
+    const head = ['cId', 'pDate', 'pConductor', 'pNoteTaker', 'pConsent', 'pRec', 'pPractice', 'pOrder', 'pIssues', 'pDone', 'pInterview'];
     $('peopleTable').innerHTML = `<thead><tr>${head.map((h) => `<th>${esc(t(h))}</th>`).join('')}</tr></thead><tbody>` + ps.map((p) => `
-      <tr><td class="font-semibold">${esc(p.participant_id)}</td><td class="whitespace-nowrap">${esc(p.session_date || '')} ${esc(String(p.start_time || '').slice(0, 5))}</td>
+      <tr class="clickable" data-pid="${esc(p.participant_id)}"><td class="font-semibold">${esc(p.participant_id)}</td><td class="whitespace-nowrap">${esc(p.session_date || '')} ${esc(String(p.start_time || '').slice(0, 5))}</td>
       <td>${esc(p.conductor || '')}</td><td>${esc(p.note_taker || '')}</td><td>${yn(p.consent_signed)}</td><td>${yn(p.recording_consent)}</td><td>${yn(p.practice_done)}</td>
       <td class="font-mono text-xs">${esc(p.scenario_order || '')}</td><td class="text-xs">${esc(p.technical_issues || '')}</td>
-      <td>${p.completed_at ? '<span class="text-emerald-300">✓</span>' : ''}</td></tr>`).join('') + '</tbody>';
-    $('overallList').innerHTML = ps.filter((p) => p.q3_timing_preference || p.q4_silent_moments || p.q5_other).map((p) => `
-      <div class="card !p-4 space-y-2"><div class="font-semibold">${esc(p.participant_id)}</div>
+      <td>${p.completed_at ? '<span class="text-emerald-300">✓</span>' : ''}</td>
+      <td>${interviewPill(pendingFor(p.participant_id))}</td></tr>`).join('') + '</tbody>';
+    $('overallList').innerHTML = ps.map((p) => `
+      <div class="card !p-4 space-y-2 cursor-pointer hover:border-slate-500" data-pid="${esc(p.participant_id)}">
+        <div class="flex items-center justify-between"><span class="font-semibold">${esc(p.participant_id)}</span>${overallPending(p) ? interviewPill(1) : ''}</div>
       ${[['q3', 'q3_timing_preference'], ['q4', 'q4_silent_moments'], ['q5', 'q5_other']].map(([k, col]) => `
-        <div><div class="text-[11px] text-slate-400">${esc(Q[k][lang])}</div><div class="text-sm whitespace-pre-wrap">${esc(p[col] || t('noAnswer'))}</div></div>`).join('')}
+        <div><div class="text-[11px] text-slate-400">${esc(Q[k][lang])}</div><div class="text-sm whitespace-pre-wrap ${p[col] ? '' : 'text-slate-500'}">${esc(p[col] || t('noAnswer'))}</div></div>`).join('')}
       </div>`).join('') || `<div class="text-sm text-slate-500">${esc(t('noData'))}</div>`;
   }
 
@@ -676,9 +729,12 @@
       + stat(t('cStatus'), esc(statusLabel(runStatus(r))) + (fl.outlier ? ` · <span style="color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>` : ''));
     const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     $('mMarks').textContent = ms.length ? `${t('marks')}: ${ms.map((m, i) => `#${i + 1} ${f2(m.time_sec)}s`).join(' · ')}` : '';
-    $('mAnswers').innerHTML = [['q1', 'q1_why'], ['q2', 'q2_earlier_later'], ['nomark', 'no_mark_why'], ['obs', 'conductor_observations']]
-      .filter(([, col]) => String(r[col] || '').trim())
-      .map(([k, col]) => `<div><div class="text-[11px] text-slate-400">${esc(Q[k][lang])}</div><div class="whitespace-pre-wrap">${esc(r[col])}</div></div>`).join('');
+    $('mQ1').value = r.q1_why || ''; $('mQ2').value = r.q2_earlier_later || '';
+    $('mNoMarkWhy').value = r.no_mark_why || ''; $('mObs').value = r.conductor_observations || '';
+    // Marked runs get Q1/Q2; "no moment" runs get the no-mark question. Show both only if both already hold text.
+    const nm = Boolean(r.no_moment_marked);
+    $('mMarkedQs').classList.toggle('hidden', nm && !r.q1_why && !r.q2_earlier_later);
+    $('mNoMarkQ').classList.toggle('hidden', !nm && !r.no_mark_why);
     $('mValid').checked = Boolean(r.run_valid);
     $('mOnset').value = r.event_onset_sec ?? '';
     $('mNotes').value = r.notes || '';
@@ -690,7 +746,11 @@
   async function saveModal() {
     const r = modalRun;
     const onset = $('mOnset').value === '' ? null : Math.round(parseFloat($('mOnset').value) * 100) / 100;
-    const patch = { run_valid: $('mValid').checked, notes: $('mNotes').value, updated_at: new Date().toISOString() };
+    const patch = {
+      run_valid: $('mValid').checked, notes: $('mNotes').value,
+      q1_why: $('mQ1').value, q2_earlier_later: $('mQ2').value, no_mark_why: $('mNoMarkWhy').value, conductor_observations: $('mObs').value,
+      updated_at: new Date().toISOString()
+    };
     if (onset !== r.event_onset_sec) { patch.event_onset_sec = onset; patch.onset_source = 'manual'; }
     $('mSave').disabled = true;
     const { error } = await sb.from('runs').update(patch).eq('id', r.id);
@@ -790,6 +850,8 @@
   function applyI18n() {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-qlabel]').forEach((el) => { el.textContent = Q[el.dataset.qlabel][lang]; });
+    document.querySelectorAll('[data-qfull]').forEach((el) => { el.textContent = `${Q_FULL[el.dataset.qfull].zh}　${Q_FULL[el.dataset.qfull].en}`; });
     $('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
     render();
   }
@@ -808,12 +870,38 @@
   ['qScenario', 'qQuestion'].forEach((id) => $(id).addEventListener('change', renderQual));
   $('qSearch').addEventListener('input', renderQual);
 
-  // Click anything carrying data-run → detail modal
+  // Click anything carrying data-run → run modal; data-pid → closing-interview modal
   document.addEventListener('click', (e) => {
+    if (e.target.closest('#runModal') || e.target.closest('#pModal')) return;
     const el = e.target.closest('[data-run]');
-    if (el && !e.target.closest('#runModal')) openModal(el.dataset.run);
+    if (el) return openModal(el.dataset.run);
+    const pe = e.target.closest('[data-pid]');
+    if (pe) return openPModal(pe.dataset.pid);
+    if (e.target.closest('[data-go="interview"]')) { setTab('table'); $('fStatus').value = 'interview'; renderRunsTable(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closePModal(); } });
+
+  let modalP = null;
+  function openPModal(pid) {
+    const p = data.participants.find((x) => x.participant_id === pid);
+    if (!p) return;
+    modalP = p;
+    $('pTitle').textContent = pid;
+    $('pQ3').value = p.q3_timing_preference || ''; $('pQ4').value = p.q4_silent_moments || '';
+    $('pQ5').value = p.q5_other || ''; $('pIssues').value = p.technical_issues || '';
+    $('pModal').classList.remove('hidden'); $('pModal').classList.add('flex');
+  }
+  function closePModal() { $('pModal').classList.add('hidden'); $('pModal').classList.remove('flex'); modalP = null; }
+  async function savePModal() {
+    const p = modalP;
+    const patch = { q3_timing_preference: $('pQ3').value, q4_silent_moments: $('pQ4').value, q5_other: $('pQ5').value, technical_issues: $('pIssues').value, updated_at: new Date().toISOString() };
+    $('pSave').disabled = true;
+    const { error } = await sb.from('participants').update(patch).eq('participant_id', p.participant_id);
+    $('pSave').disabled = false;
+    if (error) { showToast(t('saveFailed', { e: error.message }), 'error'); return; }
+    Object.assign(p, patch);
+    closePModal(); render(); showToast(t('saved'), 'success');
+  }
 
   // Chart tooltips
   const tipEl = $('tooltip');
@@ -848,7 +936,7 @@
   }
 
   // Auto-refresh every 60 s while the tab is visible
-  setInterval(() => { if (user && document.visibilityState === 'visible' && !modalRun) loadData(); }, 60000);
+  setInterval(() => { if (user && document.visibilityState === 'visible' && !modalRun && !modalP) loadData(); }, 60000);
 
   (async function init() {
     applyI18n();
