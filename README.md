@@ -57,4 +57,4 @@ used = 有效且有 Δt；離群值 = 超出該情境 mean ± 2 SD（少於 2 �
 - **匯出 Excel**：和 Phase1_Data.xlsx 同樣的分頁與欄位（Order、Sessions、Phase1_Data、Interview_Overall、Summary，另加 Marks）；也可匯出 CSV
 - P00 等試做資料預設不列入統計，可勾選「包含試做資料」
 
-實驗頁不會連到分析頁。也可在 Supabase Table Editor 直接查看原始資料。
+兩個頁面左上角的 CarFormer 選單可以互相切換（從實驗頁切換前會先把資料上傳）。也可在 Supabase Table Editor 直接查看原始資料。

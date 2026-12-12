@@ -64,11 +64,24 @@
   <!-- ===================================================================== -->
   <header class="border-b border-slate-800 bg-slate-950/60">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
-        <div>
-          <div class="font-bold text-sky-400 leading-tight">CarFormer Phase 1</div>
-          <div class="text-xs text-slate-400" data-i18n="appSubtitle"></div>
+      <div class="relative" id="pageSwitch">
+        <button type="button" id="pageSwitchBtn" class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-slate-800" aria-haspopup="true" aria-expanded="false">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
+          <span class="text-left">
+            <span class="block font-bold text-sky-400 leading-tight">CarFormer Phase 1</span>
+            <span class="block text-xs text-slate-400" data-i18n="appSubtitle"></span>
+          </span>
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div id="pageSwitchMenu" class="hidden absolute left-0 top-full mt-1 z-[60] w-64 rounded-lg border border-slate-700 bg-slate-800 shadow-xl p-1">
+          <div class="flex items-start gap-2 rounded-md px-3 py-2 bg-slate-900/60">
+            <span class="w-4 text-sky-400">✓</span>
+            <span><span class="block text-sm font-semibold text-sky-300" data-i18n="navExperiment"></span><span class="block text-xs text-slate-400" data-i18n="navHere"></span></span>
+          </div>
+          <a href="analysis/" id="navAnalysisLink" class="flex items-start gap-2 rounded-md px-3 py-2 hover:bg-slate-700">
+            <span class="w-4 text-slate-400">↗</span>
+            <span><span class="block text-sm font-semibold" data-i18n="navAnalysis"></span><span class="block text-xs text-slate-400" data-i18n="navAnalysisSub"></span></span>
+          </a>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -380,7 +393,7 @@
   // UI strings (researcher-facing; switchable)
   const I18N = {
     zh: {
-      appSubtitle: '實驗頁 · 研究人員操作', signOut: '登出', signIn: '登入', password: '密碼',
+      appSubtitle: '實驗頁 · 研究人員操作', navExperiment: '實驗頁', navHere: '目前所在頁面', navAnalysis: '分析頁', navAnalysisSub: '統計、補填訪談、匯出 Excel', signOut: '登出', signIn: '登入', password: '密碼',
       loginTitle: '研究人員登入', loginHint: '帳號由研究團隊在 Supabase 後台建立。',
       startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者用 P01–P24，試做用 P00。已存在的編號會載入之前的資料，可以接著做。',
       recentTitle: '已建立的受測者', refresh: '重新整理', noRecent: '還沒有資料', completed: '已完成', inProgress: '進行中',
@@ -414,7 +427,7 @@
       doneSynced: '✓ 所有資料都已存到雲端。', doneNotSynced: '⚠ 還有 {n} 筆資料等待上傳，請先不要關閉這個頁面。'
     },
     en: {
-      appSubtitle: 'Experiment · operated by researchers', signOut: 'Sign out', signIn: 'Sign in', password: 'Password',
+      appSubtitle: 'Experiment · operated by researchers', navExperiment: 'Experiment page', navHere: 'You are here', navAnalysis: 'Analysis page', navAnalysisSub: 'Stats, interviews, Excel export', signOut: 'Sign out', signIn: 'Sign in', password: 'Password',
       loginTitle: 'Researcher sign-in', loginHint: 'Accounts are created by the study team in the Supabase dashboard.',
       startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Use P01–P24 for participants and P00 for pilots. An existing ID loads its saved data so you can continue.',
       recentTitle: 'Participants so far', refresh: 'Refresh', noRecent: 'No data yet', completed: 'Completed', inProgress: 'In progress',
@@ -1375,7 +1388,26 @@
   // ===========================================================================
   // KEYBOARD
   // ===========================================================================
+  // Page switcher (top left)
+  function togglePageMenu(open) {
+    const menu = $('pageSwitchMenu');
+    const show = open === undefined ? menu.classList.contains('hidden') : open;
+    menu.classList.toggle('hidden', !show);
+    $('pageSwitchBtn').setAttribute('aria-expanded', String(show));
+  }
+  $('pageSwitchBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePageMenu(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#pageSwitch')) togglePageMenu(false); });
+  // Leaving mid-session: upload first, like "switch participant"
+  $('navAnalysisLink').addEventListener('click', async (e) => {
+    if (!state.pid) return;
+    e.preventDefault();
+    await syncNow();
+    if (pendingCount() > 0 && !confirm(t('pendingClose', { n: pendingCount() }))) return;
+    window.location.href = e.currentTarget.href;
+  });
+
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') togglePageMenu(false);
     if (marking.active) {
       if (e.code === 'Escape' && !document.fullscreenElement) {
         e.preventDefault();
