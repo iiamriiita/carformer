@@ -125,7 +125,6 @@
         <nav class="flex flex-wrap" id="tabs">
           <button type="button" class="tab" data-tab="overview" data-i18n="tabOverview"></button>
           <button type="button" class="tab" data-tab="table" data-i18n="tabTable"></button>
-          <button type="button" class="tab" data-tab="qual" data-i18n="tabQual"></button>
           <button type="button" class="tab" data-tab="people" data-i18n="tabPeople"></button>
         </nav>
         <label class="flex items-center gap-2 text-xs text-slate-300 pb-2 cursor-pointer">
@@ -173,21 +172,11 @@
           <div><label class="lbl" data-i18n="scenario"></label><select id="fScenario" class="field !w-56"></select></div>
           <div><label class="lbl" data-i18n="status"></label><select id="fStatus" class="field !w-44"></select></div>
           <div><label class="lbl" data-i18n="participant"></label><input id="fParticipant" class="field !w-36" placeholder="P01" /></div>
+          <div class="flex-1 min-w-[220px]"><label class="lbl" data-i18n="search"></label><input id="fSearch" class="field" data-i18n-ph="searchPh" /></div>
           <div class="text-xs text-slate-400 pb-2" id="tableCount"></div>
         </div>
         <div class="card !p-0 overflow-auto max-h-[72vh] sheet-wrap"><table class="data sheet" id="runsTable"></table></div>
         <p class="text-xs text-slate-500"><span data-i18n="tableHint"></span> <span data-i18n="scrollHint"></span></p>
-      </div>
-
-      <!-- TAB: QUALITATIVE -->
-      <div id="tab-qual" class="hidden space-y-3">
-        <div class="flex flex-wrap gap-3 items-end">
-          <div><label class="lbl" data-i18n="scenario"></label><select id="qScenario" class="field !w-56"></select></div>
-          <div><label class="lbl" data-i18n="question"></label><select id="qQuestion" class="field !w-56"></select></div>
-          <div class="flex-1 min-w-[200px]"><label class="lbl" data-i18n="search"></label><input id="qSearch" class="field" /></div>
-          <div class="text-xs text-slate-400 pb-2" id="qualCount"></div>
-        </div>
-        <div id="qualList" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
       </div>
 
       <!-- TAB: PARTICIPANTS -->
@@ -309,7 +298,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1', cQ2: 'Q2', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1', cQ2: 'Q2', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
@@ -334,7 +323,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1', cQ2: 'Q2', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1', cQ2: 'Q2', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
@@ -479,7 +468,7 @@
     model = buildModel();
     $('loadedAt').textContent = t('loadedAt', { t: lastLoaded.toLocaleTimeString() });
     renderKpis(); renderSummary(); renderChart(); renderProgress(); renderQuality();
-    renderFilters(); renderRunsTable(); renderQual(); renderPeople();
+    renderFilters(); renderRunsTable(); renderPeople();
   }
 
   const STATUS_STYLE = {
@@ -653,14 +642,11 @@
   // ----- Data table tab -----
   function renderFilters() {
     const scOpts = `<option value="">${esc(t('all'))}</option>` + model.scenarios.map((s) => `<option value="${esc(s.scenario)}">${L(s.scenario_number)}. ${esc(scFull(s))}</option>`).join('');
-    ['fScenario', 'qScenario'].forEach((id) => { const v = $(id).value; $(id).innerHTML = scOpts; $(id).value = v; });
+    ['fScenario'].forEach((id) => { const v = $(id).value; $(id).innerHTML = scOpts; $(id).value = v; });
     const stV = $('fStatus').value;
     $('fStatus').innerHTML = `<option value="">${esc(t('all'))}</option>` + ['marked', 'nomark', 'invalid', 'todo'].map((st) => `<option value="${st}">${esc(statusLabel(st))}</option>`).join('')
       + `<option value="outlier">${esc(t('flagOutlier'))}</option><option value="interview">${esc(t('interviewPending'))}</option>`;
     $('fStatus').value = stV;
-    const qV = $('qQuestion').value;
-    $('qQuestion').innerHTML = `<option value="">${esc(t('all'))}</option>` + ['q1', 'q2', 'nomark', 'obs'].map((k) => `<option value="${k}">${esc(Q[k][lang])}</option>`).join('');
-    $('qQuestion').value = qV;
   }
 
   function sortedRuns() {
@@ -670,8 +656,10 @@
 
   function renderRunsTable() {
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
+    const term = $('fSearch').value.trim();
+    const hit = (r) => !term || [r.q1_why, r.q2_earlier_later, r.no_mark_why, r.conductor_observations, r.notes, r.recording_file].some((v) => String(v || '').toLowerCase().includes(term.toLowerCase()));
     const rows = sortedRuns().filter((r) => (!fs || r.scenario === fs)
-      && (!fp || r.participant_id.toUpperCase().includes(fp))
+      && (!fp || r.participant_id.toUpperCase().includes(fp)) && hit(r)
       && (!fst || (fst === 'outlier' ? model.flags.get(r.id).outlier : fst === 'interview' ? runInterviewPending(r) : runStatus(r) === fst)));
     $('tableCount').textContent = t('rows', { n: rows.length });
     // Same column order as the Phase1_Data sheet, plus status helpers; long text stays on one line (hover = full text)
@@ -704,7 +692,7 @@
         const s = model.scenarios.find((x) => x.scenario === r.scenario);
         const st = runStatus(r), fl = model.flags.get(r.id);
         return `<tr class="clickable" data-run="${r.id}">${cols.map((c) => {
-          if (c.text) { const v = String(c.text(r) || ''); return `<td class="${c.cls}" title="${esc(v)}">${esc(v)}</td>`; }
+          if (c.text) { const v = String(c.text(r) || ''); return `<td class="${c.cls}">${highlight(v, term)}</td>`; }
           return `<td class="${c.cls || ''}">${c.v(r, s, st, fl)}</td>`;
         }).join('')}</tr>`;
       }).join('') + '</tbody>';
@@ -716,25 +704,6 @@
     if (!term) return safe;
     const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), 'gi');
     return safe.replace(re, (m) => `<mark>${m}</mark>`);
-  }
-
-  function renderQual() {
-    const fs = $('qScenario').value, fq = $('qQuestion').value, term = $('qSearch').value.trim();
-    const fields = [['q1', 'q1_why'], ['q2', 'q2_earlier_later'], ['nomark', 'no_mark_why'], ['obs', 'conductor_observations']].filter(([k]) => !fq || k === fq);
-    const cards = [];
-    sortedRuns().filter((r) => (!fs || r.scenario === fs) && runStatus(r) !== 'invalid').forEach((r) => {
-      const answers = fields.filter(([, col]) => String(r[col] || '').trim());
-      if (!answers.length) return;
-      if (term && !answers.some(([, col]) => String(r[col]).toLowerCase().includes(term.toLowerCase()))) return;
-      const s = model.scenarios.find((x) => x.scenario === r.scenario);
-      cards.push(`<div class="card !p-4 space-y-2 cursor-pointer hover:border-slate-500" data-run="${r.id}">
-        <div class="flex items-center justify-between"><span class="font-semibold">${esc(r.participant_id)} · ${esc(scName(s))}</span>
-        <span class="text-xs font-mono text-slate-400">${r.no_moment_marked ? esc(t('stNoMark')) : `Δt ${sgn(r.delta_sec)} s`}</span></div>
-        ${answers.map(([k, col]) => `<div><div class="text-[11px] text-slate-400">${esc(Q[k][lang])}</div><div class="text-sm whitespace-pre-wrap">${highlight(r[col], term)}</div></div>`).join('')}
-      </div>`);
-    });
-    $('qualCount').textContent = t('rows', { n: cards.length });
-    $('qualList').innerHTML = cards.join('') || `<div class="text-sm text-slate-500">${esc(t('noData'))}</div>`;
   }
 
   // ----- Interview completeness (answers are typed in here after the session) -----
@@ -911,6 +880,7 @@
   function applyI18n() {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll('[data-qlabel]').forEach((el) => { el.textContent = Q[el.dataset.qlabel][lang]; });
     document.querySelectorAll('[data-qfull]').forEach((el) => { el.textContent = `${Q_FULL[el.dataset.qfull].zh}　${Q_FULL[el.dataset.qfull].en}`; });
     $('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
@@ -921,15 +891,14 @@
   function setTab(name) {
     activeTab = name;
     document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
-    ['overview', 'table', 'qual', 'people'].forEach((n) => $(`tab-${n}`).classList.toggle('hidden', n !== name));
+    ['overview', 'table', 'people'].forEach((n) => $(`tab-${n}`).classList.toggle('hidden', n !== name));
     if (name === 'overview' && model) renderChart();
   }
   document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('pilotToggle').addEventListener('change', (e) => { includePilot = e.target.checked; render(); });
   ['fScenario', 'fStatus'].forEach((id) => $(id).addEventListener('change', renderRunsTable));
   $('fParticipant').addEventListener('input', renderRunsTable);
-  ['qScenario', 'qQuestion'].forEach((id) => $(id).addEventListener('change', renderQual));
-  $('qSearch').addEventListener('input', renderQual);
+  $('fSearch').addEventListener('input', renderRunsTable);
 
   // Click anything carrying data-run → run modal; data-pid → closing-interview modal
   document.addEventListener('click', (e) => {
