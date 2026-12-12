@@ -348,6 +348,10 @@
   function sdSample(a) { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((x, v) => x + (v - m) ** 2, 0) / (a.length - 1)); }
   function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
 
+  // Scenarios are labelled A/B/C everywhere; 1/2/3 only ever means the order a participant did them in.
+  const L = (n) => 'ABC'[Number(n) - 1] || String(n);
+  const orderLetters = (code) => String(code || '').split('-').map(L).join(' → ');
+
   // ===========================================================================
   // DATA LOADING
   // ===========================================================================
@@ -479,7 +483,7 @@
     const head = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'];
     const rows = model.summary.map((x) => `
       <tr>
-        <td class="font-semibold whitespace-nowrap">${x.s.scenario_number}. ${esc(scFull(x.s))}</td>
+        <td class="font-semibold whitespace-nowrap">${L(x.s.scenario_number)}. ${esc(scFull(x.s))}</td>
         <td class="num">${x.n}</td><td class="num">${f2(x.mean)}</td><td class="num">${f2(x.sd)}</td>
         <td class="num">${f2(x.lower)}</td><td class="num">${f2(x.upper)}</td><td class="num">${x.nOutliers}</td><td class="num">${x.nKept}</td>
         <td class="num !text-sky-300 font-bold text-base">${f2(x.finalMean)}</td><td class="num">${f2(x.finalSd)}</td><td class="num">${x.nNoMark}</td>
@@ -531,7 +535,7 @@
     model.summary.forEach((x, i) => {
       const y0 = padT + i * rowH, yc = y0 + rowH / 2;
       if (i > 0) svg += `<line x1="${labelW}" x2="${labelW + plotW}" y1="${y0}" y2="${y0}" stroke="var(--grid)"/>`;
-      svg += `<text x="${labelW - 14}" y="${yc - 2}" text-anchor="end" font-size="13" font-weight="600" fill="var(--text-primary)">${x.s.scenario_number}. ${esc(scName(x.s))}</text>`;
+      svg += `<text x="${labelW - 14}" y="${yc - 2}" text-anchor="end" font-size="13" font-weight="600" fill="var(--text-primary)">${L(x.s.scenario_number)}. ${esc(scName(x.s))}</text>`;
       svg += `<text x="${labelW - 14}" y="${yc + 15}" text-anchor="end" font-size="11" fill="var(--text-secondary)">n = ${x.n}${lang === 'zh' ? '' : ''}</text>`;
       if (isNum(x.lower)) {
         const bx = X(Math.max(lo, x.lower)), bw = X(Math.min(hi, x.upper)) - bx;
@@ -561,19 +565,17 @@
   }
 
   function renderProgress() {
-    $('progressLegend').innerHTML = ['marked', 'nomark', 'invalid', 'todo'].map((st) =>
+    $('progressLegend').innerHTML = ['marked', 'nomark', 'invalid', 'todo', 'notstarted'].map((st) =>
       `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>`).join('')
       + `<span class="pill text-slate-400 border-slate-700"><span class="order-dot">1</span> ${esc(t('orderHint'))}</span>`;
     // Columns are fixed scenarios (same as the summary table); the per-participant order is a small badge in each cell.
-    const head = `<thead><tr><th>${esc(t('cId'))}</th>${model.scenarios.map((s) => `<th>${s.scenario_number}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th></tr></thead>`;
-    const started = model.pids.filter((pid) => model.pMap.has(pid));
-    const notStarted = model.pids.filter((pid) => !model.pMap.has(pid));
-    const rows = started.map((pid) => {
+    const head = `<thead><tr><th>${esc(t('cId'))}</th>${model.scenarios.map((s) => `<th>${L(s.scenario_number)}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th></tr></thead>`;
+    const rows = model.pids.map((pid) => {
       const p = model.pMap.get(pid);
       const order = orderedScenariosFor(pid);
       const cells = model.scenarios.map((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
-        const st = runStatus(r) === 'notstarted' ? 'todo' : runStatus(r);
+        const st = !p ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
         const fl = r ? model.flags.get(r.id) : null;
         const pos = order.findIndex((x) => x.scenario === s.scenario) + 1;
         const extra = st === 'marked' ? ` <span class="font-mono">${sgn(r.delta_sec)}</span>${fl && fl.outlier ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
@@ -581,25 +583,10 @@
           <div class="flex items-center gap-2"><span class="order-dot" title="${esc(t('orderTitle', { n: pos }))}">${pos || ''}</span>
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
       }).join('');
-      const done = p.completed_at ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : `<span class="text-sky-300">${esc(t('inProgress'))}</span>`;
-      return `<tr><td class="font-semibold">${esc(pid)}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
+      const done = !p ? '' : p.completed_at ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : `<span class="text-sky-300">${esc(t('inProgress'))}</span>`;
+      return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold">${esc(pid)}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
-    const rest = notStarted.length
-      ? `<tr><td colspan="${model.scenarios.length + 2}" class="text-xs text-slate-500">${esc(t('notStartedList'))}${esc(compactIds(notStarted))}</td></tr>` : '';
-    $('progressTable').innerHTML = head + `<tbody>${rows || ''}${rest}</tbody>`;
-  }
-
-  // P09, P10, …, P24 → "P09–P24"; gaps are kept as separate ranges
-  function compactIds(ids) {
-    const out = []; let i = 0;
-    while (i < ids.length) {
-      let j = i;
-      const n = (x) => { const m = /^P(\d+)$/i.exec(x); return m ? Number(m[1]) : NaN; };
-      while (j + 1 < ids.length && n(ids[j + 1]) === n(ids[j]) + 1) j++;
-      out.push(j > i ? `${ids[i]}–${ids[j]}` : ids[i]);
-      i = j + 1;
-    }
-    return out.join('、');
+    $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
   }
 
   function renderQuality() {
@@ -635,7 +622,7 @@
 
   // ----- Data table tab -----
   function renderFilters() {
-    const scOpts = `<option value="">${esc(t('all'))}</option>` + model.scenarios.map((s) => `<option value="${esc(s.scenario)}">${s.scenario_number}. ${esc(scFull(s))}</option>`).join('');
+    const scOpts = `<option value="">${esc(t('all'))}</option>` + model.scenarios.map((s) => `<option value="${esc(s.scenario)}">${L(s.scenario_number)}. ${esc(scFull(s))}</option>`).join('');
     ['fScenario', 'qScenario'].forEach((id) => { const v = $(id).value; $(id).innerHTML = scOpts; $(id).value = v; });
     const stV = $('fStatus').value;
     $('fStatus').innerHTML = `<option value="">${esc(t('all'))}</option>` + ['marked', 'nomark', 'invalid', 'todo'].map((st) => `<option value="${st}">${esc(statusLabel(st))}</option>`).join('')
@@ -724,7 +711,7 @@
     $('peopleTable').innerHTML = `<thead><tr>${head.map((h) => `<th>${esc(t(h))}</th>`).join('')}</tr></thead><tbody>` + ps.map((p) => `
       <tr class="clickable" data-pid="${esc(p.participant_id)}"><td class="font-semibold">${esc(p.participant_id)}</td><td class="whitespace-nowrap">${esc(p.session_date || '')} ${esc(String(p.start_time || '').slice(0, 5))}</td>
       <td>${esc(p.conductor || '')}</td><td>${esc(p.note_taker || '')}</td><td>${yn(p.consent_signed)}</td><td>${yn(p.recording_consent)}</td><td>${yn(p.practice_done)}</td>
-      <td class="font-mono text-xs">${esc(p.scenario_order || '')}</td><td class="text-xs">${esc(p.technical_issues || '')}</td>
+      <td class="font-mono text-xs whitespace-nowrap">${esc(orderLetters(p.scenario_order))}</td><td class="text-xs">${esc(p.technical_issues || '')}</td>
       <td>${p.completed_at ? '<span class="text-emerald-300">✓</span>' : ''}</td>
       <td>${interviewPill(pendingFor(p.participant_id))}</td></tr>`).join('') + '</tbody>';
     $('overallList').innerHTML = ps.map((p) => `
@@ -794,7 +781,7 @@
     const YN = (v) => v === true ? 'Y' : v === false ? 'N' : '';
     const val = (v) => isNum(v) ? Number(v) : '';
     const scByNum = (n) => model.scenarios.find((s) => s.scenario_number === n);
-    const orderSheet = [['Participant ID', 'Order (scenario numbers)', '1st', '2nd', '3rd']];
+    const orderSheet = [['Participant ID', 'Order (A = Blocked, B = Near miss, C = Time pressure + detour)', '1st', '2nd', '3rd']];
     const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'Practice drive done (Y/N)', 'Scenario order',
       ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Eye tracking file (if any)', 'Technical issues']];
     const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
@@ -806,9 +793,9 @@
       const p = model.pMap.get(pid) || {};
       const ord = orderedScenariosFor(pid);
       const orderCode = p.scenario_order || ord.map((s) => s.scenario_number).join('-');
-      orderSheet.push([pid, orderCode.split('-').join(' → '), ...orderCode.split('-').map((n) => (scByNum(Number(n)) || {}).scenario || '')]);
+      orderSheet.push([pid, orderLetters(orderCode), ...orderCode.split('-').map((n) => (scByNum(Number(n)) || {}).scenario || '')]);
       sessions.push([pid, p.session_date || '', String(p.start_time || '').slice(0, 5), p.conductor || '', p.note_taker || '', YN(p.consent_signed), YN(p.recording_consent), YN(p.practice_done),
-        orderCode.split('-').join(' → '), ...model.scenarios.map((s) => (model.runByKey.get(`${pid}|${s.scenario}`) || {}).recording_file || ''), p.eye_tracking_file || '', p.technical_issues || '']);
+        orderLetters(orderCode), ...model.scenarios.map((s) => (model.runByKey.get(`${pid}|${s.scenario}`) || {}).recording_file || ''), p.eye_tracking_file || '', p.technical_issues || '']);
       overall.push([pid, p.q3_timing_preference || '', p.q4_silent_moments || '', p.q5_other || '']);
       model.scenarios.forEach((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);

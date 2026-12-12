@@ -776,6 +776,10 @@
     renderMarkResult();
   });
 
+  // Scenarios are labelled A/B/C everywhere; 1/2/3 only ever means the order a participant did them in.
+  const L = (n) => 'ABC'[Number(n) - 1] || String(n);
+  const orderLetters = (code) => String(code || '').split('-').map(L).join(' → ');
+
   // ===========================================================================
   // NAVIGATION & RENDERING
   // ===========================================================================
@@ -801,7 +805,7 @@
   function renderSession() {
     if (!state.participant) return;
     $('sessionPid').textContent = state.pid;
-    const names = orderedScenarios().map((s, i) => `${i + 1}. ${lang === 'zh' ? s.name_zh : s.name_en}`).join(' → ');
+    const names = orderedScenarios().map((s) => `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`).join(' → ');
     $('sessionOrder').textContent = `${t('order')}: ${names}`;
     renderStepper();
 
@@ -816,7 +820,7 @@
 
   function renderStepper() {
     const items = [{ label: t('stepCheckin'), status: state.participant.consent_signed ? 'done' : 'todo' }];
-    orderedScenarios().forEach((s) => items.push({ label: lang === 'zh' ? s.name_zh : s.name_en, status: runStatus(s.scenario) }));
+    orderedScenarios().forEach((s) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, status: runStatus(s.scenario) }));
     items.push({ label: t('stepDone'), status: state.participant.completed_at ? 'done' : 'todo' });
     const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
     const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
@@ -838,7 +842,7 @@
         ${line}
         <button type="button" onclick="goStep(${i})" class="group w-full flex flex-col items-center gap-1.5 px-1 focus:outline-none" ${isActive ? 'aria-current="step"' : ''}>
           <span class="relative z-10 flex items-center justify-center w-9 h-9 rounded-full border-2 text-sm font-bold transition ${circle[it.status]} ${isActive ? 'ring-4 ring-sky-400/40 !border-sky-400' : 'group-hover:border-slate-400'}">${icon(it, i)}</span>
-          <span class="text-xs sm:text-sm font-semibold text-center leading-tight ${isActive ? 'text-sky-300' : 'text-slate-200'} truncate max-w-full">${i >= 1 && i <= 3 ? `${i}. ` : ''}${escapeHtml(it.label)}</span>
+          <span class="text-xs sm:text-sm font-semibold text-center leading-tight ${isActive ? 'text-sky-300' : 'text-slate-200'} truncate max-w-full">${escapeHtml(it.label)}</span>
           <span class="text-[11px] ${statusColor[it.status]} hidden sm:block">${escapeHtml(statusText[it.status])}</span>
         </button>
       </li>`;
@@ -858,7 +862,7 @@
     const sel = $('orderSelect');
     sel.innerHTML = ORDERS.map((o) => {
       const label = o.split('-').map((n) => { const s = scenarioByNumber(Number(n)); return s ? (lang === 'zh' ? s.name_zh : s.name_en) : n; }).join(' → ');
-      return `<option value="${o}">${o} · ${escapeHtml(label)}</option>`;
+      return `<option value="${o}">${orderLetters(o)} · ${escapeHtml(label)}</option>`;
     }).join('');
     sel.value = state.participant.scenario_order || ORDERS[0];
     const anyMarks = Object.values(state.marks).some((l) => l.length);
@@ -872,7 +876,7 @@
     const s = currentScenario();
     const run = currentRun();
     if (!s || !run) return;
-    $('runHeading').textContent = `${t('stepScenario')} ${state.step} / 3 · ${scenarioName(s)}`;
+    $('runHeading').textContent = `${t('stepScenario')} ${state.step} / 3 · ${L(s.scenario_number)}. ${scenarioName(s)}`;
     $('runSubheading').textContent = `Run #${run.run_number}`;
     $('runInvalid').checked = !run.run_valid;
     $('runNextBtn').textContent = state.step < 3 ? `${t('nextScenario')} →` : `${t('finishSession')} ✓`;
@@ -934,7 +938,7 @@
       const st = runStatus(s.scenario);
       const delta = (run.marked_time_sec !== null && run.event_onset_sec !== null) ? signed(run.marked_time_sec - run.event_onset_sec) : '—';
       const label = { todo: t('statusTodo'), marked: `${t('statusMarked')} · Δt ${delta}`, nomark: t('statusNoMark'), invalid: t('statusInvalid') }[st];
-      return `<div>${i + 1}. ${escapeHtml(scenarioName(s))} — ${escapeHtml(label)}</div>`;
+      return `<div>${i + 1}. ${L(s.scenario_number)} ${escapeHtml(scenarioName(s))} — ${escapeHtml(label)}</div>`;
     });
     $('doneSummary').innerHTML = rows.join('');
     const n = pendingCount();
