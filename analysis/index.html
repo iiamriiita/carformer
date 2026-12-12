@@ -281,7 +281,7 @@
       tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
-      overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '練習', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
+      overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
       corrections: '修正', interviewTitle: '情境訪談（之後補填）', interviewPending: '訪談待補', kpiInterviewSub: '點此查看', pInterview: '訪談', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
       saved: '已儲存', saveFailed: '儲存失敗：{e}', loadFailed: '載入失敗：{e}', schemaMissing: '資料庫還沒更新：請先在 Supabase SQL Editor 執行 supabase/schema.sql。',
@@ -306,7 +306,7 @@
       tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
-      overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Practice', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
+      overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
       corrections: 'Corrections', interviewTitle: 'Scenario interview (fill in afterwards)', interviewPending: 'Interview to fill', kpiInterviewSub: 'click to view', pInterview: 'Interview', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
       saved: 'Saved', saveFailed: 'Save failed: {e}', loadFailed: 'Could not load: {e}', schemaMissing: 'Database not set up yet: run supabase/schema.sql in the Supabase SQL Editor first.',
@@ -782,7 +782,7 @@
     const val = (v) => isNum(v) ? Number(v) : '';
     const scByNum = (n) => model.scenarios.find((s) => s.scenario_number === n);
     const orderSheet = [['Participant ID', 'Order (A = Blocked, B = Near miss, C = Time pressure + detour)', '1st', '2nd', '3rd']];
-    const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'Practice drive done (Y/N)', 'Scenario order',
+    const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'All drives done (Y/N)', 'Scenario order',
       ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Eye tracking file (if any)', 'Technical issues']];
     const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
       'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes (extra marks etc.)', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)', 'Onset source']];
