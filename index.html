@@ -390,6 +390,7 @@
       needVideo: '請先選擇錄影檔。', needOnset: '尚未設定事件發生時間，仍要開始嗎？', defaultSaved: '已存為 {s} 的預設事件時間：{v}s',
       opened: '已開啟 {p}', created: '已建立新受測者 {p}', loadFailed: '載入失敗：{e}', pendingClose: '還有 {n} 筆資料沒有上傳到雲端，資料會保留在這台電腦，下次開啟時補傳。仍要離開嗎？',
       finishNotAll: '還有情境沒有完成標記，仍要完成 Session 嗎？', savedLocal: '資料已存在這台電腦，等網路恢復會自動上傳。',
+      schemaMissing: '資料庫還沒更新：請先在 Supabase SQL Editor 執行 supabase/schema.sql。',
       doneSynced: '✓ 所有資料都已存到雲端。', doneNotSynced: '⚠ 還有 {n} 筆資料等待上傳，請先不要關閉這個頁面。'
     },
     en: {
@@ -422,6 +423,7 @@
       needVideo: 'Choose a recording first.', needOnset: 'Event onset is not set yet. Start anyway?', defaultSaved: 'Saved as default onset for {s}: {v}s',
       opened: 'Opened {p}', created: 'Created new participant {p}', loadFailed: 'Could not load: {e}', pendingClose: '{n} change(s) are not in the cloud yet. They stay on this computer and upload next time. Leave anyway?',
       finishNotAll: 'Some scenarios are not marked yet. Finish the session anyway?', savedLocal: 'Saved on this computer; it uploads automatically when the network is back.',
+      schemaMissing: 'Database not set up yet: run supabase/schema.sql in the Supabase SQL Editor first.',
       doneSynced: '✓ Everything is saved to the cloud.', doneNotSynced: '⚠ {n} change(s) still uploading — keep this page open.'
     }
   };
@@ -574,7 +576,7 @@
   async function loadRecent() {
     const box = $('recentList');
     const { data, error } = await sb.from('participants').select('participant_id, completed_at').order('participant_id');
-    if (error) { box.textContent = error.message; return; }
+    if (error) { box.textContent = /schema cache|does not exist/i.test(error.message) ? t('schemaMissing') : error.message; return; }
     if (!data.length) { box.innerHTML = `<span class="text-slate-500">${escapeHtml(t('noRecent'))}</span>`; return; }
     box.innerHTML = '';
     data.forEach((p) => {
@@ -697,7 +699,8 @@
       showToast(t(p ? 'opened' : 'created', { p: pid }), 'success');
     } catch (err) {
       console.error(err);
-      showToast(t('loadFailed', { e: err.message || err }), 'error');
+      const msg = err.message || String(err);
+      showToast(/schema cache|does not exist/i.test(msg) ? t('schemaMissing') : t('loadFailed', { e: msg }), 'error');
     }
   }
 

@@ -159,3 +159,6 @@ left join no_mark nm on nm.scenario = sc.scenario
 order by sc.scenario_number;
 
 grant select on public.phase1_summary to authenticated;
+
+-- 7. 讓 Supabase API 立即認得新資料表（避免 "Could not find the table ... in the schema cache"）
+notify pgrst, 'reload schema';
