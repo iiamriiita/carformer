@@ -12,7 +12,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <!-- Supabase client + connection config -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
+  <script>
+    // Supabase connection. The publishable (anon) key is meant to be public; data is
+    // protected by Row Level Security (sign-in required). NEVER put a service_role/secret key here.
+    // Leave both empty for offline mode (local backup + JSON/CSV export only).
+    window.CARFORMER_CONFIG = {
+      SUPABASE_URL: 'https://kopfsmxkghaduwplemko.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_kT66cDesDZvgtFkQNIC3OA_nJpFsdR5'
+    };
+  </script>
   <script>
     tailwind.config = {
       darkMode: 'class',

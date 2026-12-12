@@ -5,7 +5,6 @@
 ```
 carformer/
 ├── index.html           # 前端（已串接 Supabase）
-├── config.js            # 填入 Supabase URL 與 anon key
 └── supabase/schema.sql  # 資料表、權限 (RLS)、分析用 views
 ```
 
@@ -15,7 +14,7 @@ carformer/
 2. **建立資料表**：左側 **SQL Editor** → New query → 貼上 `supabase/schema.sql` 全部內容 → Run。
 3. **關閉公開註冊**：**Authentication → Sign In / Providers**，把 *Allow new users to sign up* 關掉，只保留 Email。
 4. **建立研究人員帳號**：**Authentication → Users → Add user → Create new user**，輸入 email、密碼，勾選 *Auto Confirm User*。每位研究助理一個帳號。
-5. **填設定檔**：**Project Settings → API**（或 *API Keys*），把 *Project URL* 和 *anon / publishable key* 貼到 `config.js`。
+5. **填設定檔**：**Project Settings → API**（或 *API Keys*），把 *Project URL* 和 *anon / publishable key* 填進 `index.html` 開頭的 `CARFORMER_CONFIG`。
    - anon key 是公開金鑰，放在前端是正常的；沒登入的人透過 RLS 一律讀不到、寫不進資料。
    - **絕對不要**把 `service_role` / secret key 放進前端。
 
@@ -36,7 +35,7 @@ carformer/
    - 🔴 *Sync failed*：資料仍安全存在本機，連線恢復後會補傳
 5. 做完按 **Close Session**，換下一位受試者。
 
-> 沒填 `config.js` 時是**離線模式**：資料只存在該電腦的瀏覽器，仍可匯出 JSON/CSV（跟原版一樣）。
+> `CARFORMER_CONFIG` 留空時是**離線模式**：資料只存在該電腦的瀏覽器，仍可匯出 JSON/CSV（跟原版一樣）。
 
 ## 資料匯出與分析
 
