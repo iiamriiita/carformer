@@ -44,6 +44,20 @@
     table.data { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
     table.data th { text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: .04em; color: #94a3b8; font-weight: 600; padding: 0.5rem 0.6rem; border-bottom: 1px solid #334155; background: #0f172a; position: sticky; top: 0; z-index: 1; white-space: nowrap; }
     table.data td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #1f2a3d; vertical-align: top; }
+    /* Spreadsheet view: one line per row, grid lines, first two columns pinned while scrolling sideways */
+    table.sheet { width: max-content; min-width: 100%; }
+    table.sheet th, table.sheet td { border-right: 1px solid #2b3a52; white-space: nowrap; vertical-align: middle; }
+    table.sheet td { background: var(--surface-1); padding: 0.4rem 0.6rem; }
+    table.sheet tr.clickable:hover td { background: #243147; }
+    table.sheet .pin1, table.sheet .pin2 { position: sticky; z-index: 2; }
+    table.sheet th.pin1, table.sheet th.pin2 { z-index: 4; }
+    table.sheet .pin1 { left: 0; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
+    table.sheet .pin2 { left: 6.5rem; width: 11rem; min-width: 11rem; max-width: 11rem; box-shadow: 4px 0 6px -4px rgba(0,0,0,.6); }
+    table.sheet td.txt { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
+    table.sheet td.txt-sm { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; }
+    .sheet-wrap::-webkit-scrollbar { height: 12px; width: 12px; }
+    .sheet-wrap::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; border: 3px solid #1e293b; }
+    .sheet-wrap::-webkit-scrollbar-track { background: #0f172a; }
     table.data tr.clickable:hover td { background: #243147; cursor: pointer; }
     .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
     .pill { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 0.375rem; border: 1px solid; white-space: nowrap; }
@@ -58,11 +72,24 @@
 
   <header class="border-b border-slate-800 bg-slate-950/60">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
-        <div>
-          <div class="font-bold text-sky-400 leading-tight">CarFormer Phase 1</div>
-          <div class="text-xs text-slate-400" data-i18n="appSubtitle"></div>
+      <div class="relative" id="pageSwitch">
+        <button type="button" id="pageSwitchBtn" class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-slate-800" aria-haspopup="true" aria-expanded="false">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
+          <span class="text-left">
+            <span class="block font-bold text-sky-400 leading-tight">CarFormer Phase 1</span>
+            <span class="block text-xs text-slate-400" data-i18n="appSubtitle"></span>
+          </span>
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div id="pageSwitchMenu" class="hidden absolute left-0 top-full mt-1 z-[60] w-64 rounded-lg border border-slate-700 bg-slate-800 shadow-xl p-1">
+          <a href="../" class="flex items-start gap-2 rounded-md px-3 py-2 hover:bg-slate-700">
+            <span class="w-4 text-slate-400">↗</span>
+            <span><span class="block text-sm font-semibold" data-i18n="navExperiment"></span><span class="block text-xs text-slate-400" data-i18n="navExperimentSub"></span></span>
+          </a>
+          <div class="flex items-start gap-2 rounded-md px-3 py-2 bg-slate-900/60">
+            <span class="w-4 text-sky-400">✓</span>
+            <span><span class="block text-sm font-semibold text-sky-300" data-i18n="navAnalysis"></span><span class="block text-xs text-slate-400" data-i18n="navAnalysisSub"></span></span>
+          </div>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -145,8 +172,8 @@
           <div><label class="lbl" data-i18n="participant"></label><input id="fParticipant" class="field !w-36" placeholder="P01" /></div>
           <div class="text-xs text-slate-400 pb-2" id="tableCount"></div>
         </div>
-        <div class="card !p-0 overflow-x-auto max-h-[70vh] overflow-y-auto"><table class="data" id="runsTable"></table></div>
-        <p class="text-xs text-slate-500" data-i18n="tableHint"></p>
+        <div class="card !p-0 overflow-auto max-h-[72vh] sheet-wrap"><table class="data sheet" id="runsTable"></table></div>
+        <p class="text-xs text-slate-500"><span data-i18n="tableHint"></span> <span data-i18n="scrollHint"></span></p>
       </div>
 
       <!-- TAB: QUALITATIVE -->
@@ -263,7 +290,7 @@
 
   const I18N = {
     zh: {
-      appSubtitle: '分析頁 · 研究團隊', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
+      appSubtitle: '分析頁 · 研究團隊', navExperiment: '實驗頁', navExperimentSub: '進行實驗、受測者標記', navAnalysis: '分析頁', navAnalysisSub: '目前所在頁面', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
       tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者',
       includePilot: '包含試做資料（P00 等）',
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
@@ -279,7 +306,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1', cQ2: 'Q2', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；文字太長時把滑鼠移上去可看全文。',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
@@ -288,7 +315,7 @@
       loadedAt: '更新於 {t}', marks: '全部標記', onsetSrcPreset: '預設值', onsetSrcManual: '手動修正', noAnswer: '（未填）', exported: '已匯出 {f}'
     },
     en: {
-      appSubtitle: 'Analysis · study team', refresh: 'Refresh', exportXlsx: 'Export Excel', exportCsv: 'Export CSV', signOut: 'Sign out', signIn: 'Sign in', password: 'Password', loginTitle: 'Researcher sign-in',
+      appSubtitle: 'Analysis · study team', navExperiment: 'Experiment page', navExperimentSub: 'Run sessions and participant marking', navAnalysis: 'Analysis page', navAnalysisSub: 'You are here', refresh: 'Refresh', exportXlsx: 'Export Excel', exportCsv: 'Export CSV', signOut: 'Sign out', signIn: 'Sign in', password: 'Password', loginTitle: 'Researcher sign-in',
       tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants',
       includePilot: 'Include pilot data (P00 etc.)',
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
@@ -304,7 +331,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1', cQ2: 'Q2', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Hover long text to read it all.',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
@@ -644,19 +671,39 @@
       && (!fp || r.participant_id.toUpperCase().includes(fp))
       && (!fst || (fst === 'outlier' ? model.flags.get(r.id).outlier : fst === 'interview' ? runInterviewPending(r) : runStatus(r) === fst)));
     $('tableCount').textContent = t('rows', { n: rows.length });
-    const head = ['cId', 'cScenario', 'cRun', 'cOnset', 'cMarked', 'cDelta', 'cStatus', 'cFlag', 'pInterview', 'cQ1'];
-    $('runsTable').innerHTML = `<thead><tr>${head.map((h, i) => `<th class="${i >= 2 && i <= 5 ? 'text-right' : ''}">${esc(t(h))}${i >= 3 && i <= 5 ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
+    // Same column order as the Phase1_Data sheet, plus status helpers; long text stays on one line (hover = full text)
+    const cols = [
+      { k: 'cId', cls: 'pin1 font-semibold', v: (r) => esc(r.participant_id) },
+      { k: 'cScenario', cls: 'pin2', v: (r, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
+      { k: 'cRun', cls: 'num', v: (r) => r.run_number ?? '' },
+      { k: 'cOnset', unit: true, cls: 'num', v: (r) => f2(r.event_onset_sec) + (r.onset_source === 'manual' ? '<span class="text-amber-300" title="manual">*</span>' : '') },
+      { k: 'cSrc', cls: 'text-xs text-slate-400', v: (r) => esc(r.onset_source ? (r.onset_source === 'manual' ? t('onsetSrcManual') : t('onsetSrcPreset')) : '') },
+      { k: 'cMarked', unit: true, cls: 'num', v: (r) => f2(r.marked_time_sec) },
+      { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (r) => sgn(r.delta_sec) },
+      { k: 'cStatus', v: (r, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
+      { k: 'cFlag', v: (r, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
+          : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>` : `<span class="text-xs text-slate-500">${esc(t('flagNotUsed'))}</span>`) },
+      { k: 'pInterview', v: (r, s, st) => (runInterviewPending(r) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
+      { k: 'cNoMark', v: (r) => (r.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
+      { k: 'cQ1', cls: 'txt', text: (r) => r.q1_why },
+      { k: 'cQ2', cls: 'txt', text: (r) => r.q2_earlier_later },
+      { k: 'cNoMarkWhy', cls: 'txt', text: (r) => r.no_mark_why },
+      { k: 'cObs', cls: 'txt', text: (r) => r.conductor_observations },
+      { k: 'cValid', v: (r) => (r.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
+      { k: 'cNotes', cls: 'txt-sm', text: (r) => r.notes },
+      { k: 'cMarks', cls: 'txt-sm font-mono text-xs', text: (r) => (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec).map((m) => f2(m.time_sec)).join(', ') },
+      { k: 'cRecording', cls: 'txt-sm text-xs', text: (r) => r.recording_file },
+      { k: 'cDuration', unit: true, cls: 'num', v: (r) => f2(r.video_duration_sec) },
+      { k: 'cUpdated', cls: 'text-xs text-slate-400', v: (r) => esc(r.updated_at ? new Date(r.updated_at).toLocaleString() : '') }
+    ];
+    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
       rows.map((r) => {
         const s = model.scenarios.find((x) => x.scenario === r.scenario);
         const st = runStatus(r), fl = model.flags.get(r.id);
-        const flag = fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
-          : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>` : `<span class="text-xs text-slate-500">${esc(t('flagNotUsed'))}</span>`;
-        return `<tr class="clickable" data-run="${r.id}">
-          <td class="font-semibold">${esc(r.participant_id)}</td><td class="whitespace-nowrap">${esc(scName(s))}</td><td class="num">${r.run_number ?? ''}</td>
-          <td class="num">${f2(r.event_onset_sec)}${r.onset_source === 'manual' ? '<span class="text-amber-300" title="manual">*</span>' : ''}</td>
-          <td class="num">${f2(r.marked_time_sec)}</td><td class="num font-semibold">${sgn(r.delta_sec)}</td>
-          <td><span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span></td><td>${flag}</td><td>${runInterviewPending(r) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')}</td>
-          <td class="text-xs text-slate-300 max-w-[360px]"><div class="line-clamp-2">${esc(r.q1_why || (r.no_moment_marked ? r.no_mark_why : '') || '')}</div></td></tr>`;
+        return `<tr class="clickable" data-run="${r.id}">${cols.map((c) => {
+          if (c.text) { const v = String(c.text(r) || ''); return `<td class="${c.cls}" title="${esc(v)}">${esc(v)}</td>`; }
+          return `<td class="${c.cls || ''}">${c.v(r, s, st, fl)}</td>`;
+        }).join('')}</tr>`;
       }).join('') + '</tbody>';
   }
 
@@ -890,7 +937,16 @@
     if (pe) return openPModal(pe.dataset.pid);
     if (e.target.closest('[data-go="interview"]')) { setTab('table'); $('fStatus').value = 'interview'; renderRunsTable(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closePModal(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closePModal(); togglePageMenu(false); } });
+
+  function togglePageMenu(open) {
+    const menu = $('pageSwitchMenu');
+    const show = open === undefined ? menu.classList.contains('hidden') : open;
+    menu.classList.toggle('hidden', !show);
+    $('pageSwitchBtn').setAttribute('aria-expanded', String(show));
+  }
+  $('pageSwitchBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePageMenu(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#pageSwitch')) togglePageMenu(false); });
 
   let modalP = null;
   function openPModal(pid) {
