@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Supabase client + connection config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -175,6 +178,44 @@
         </div>
       </div>
     </header>
+
+    <!-- 1b. CLOUD SESSION & SYNC BAR -->
+    <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+        <span id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs bg-slate-900 text-slate-400 border-slate-600">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="syncText">Offline</span>
+        </span>
+        <span id="sessionInfo" class="text-slate-400">No session open — enter Participant ID &amp; Scenario, then click <strong class="text-sky-400">Open Session</strong>.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="authUserLabel" class="text-xs text-slate-400 hidden"></span>
+        <button type="button" id="authBtn" onclick="handleAuthButton()" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3 py-1.5 rounded-lg transition">Sign In</button>
+        <button type="button" id="syncBtn" onclick="syncNow(true)" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3 py-1.5 rounded-lg transition">Sync Now</button>
+        <button type="button" id="sessionBtn" onclick="toggleSession()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow transition">Open Session</button>
+      </div>
+    </section>
+
+    <!-- Sign-in Modal -->
+    <div id="loginModal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+      <form id="loginForm" class="bg-slate-800 border border-slate-600 rounded-xl p-5 w-full max-w-sm space-y-3 shadow-2xl">
+        <h2 class="text-base font-bold text-sky-400">Researcher Sign In</h2>
+        <p class="text-xs text-slate-400">Accounts are created by the study admin in the Supabase dashboard.</p>
+        <div>
+          <label for="loginEmail" class="block text-[11px] font-semibold text-slate-300 mb-1">Email</label>
+          <input id="loginEmail" type="email" required autocomplete="username" class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-sm text-slate-100" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-[11px] font-semibold text-slate-300 mb-1">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-sm text-slate-100" />
+        </div>
+        <p id="loginError" class="text-xs text-rose-400 hidden"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeLoginModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-lg transition">Cancel</button>
+          <button type="submit" id="loginSubmit" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg transition">Sign In</button>
+        </div>
+      </form>
+    </div>
 
     <!-- MAIN WORKSPACE GRID -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -710,6 +751,10 @@
       durationDisplay.textContent = `${state.duration.toFixed(2)}s`;
       updateTimeUI(0);
       renderTimelineTrack();
+      if (cloud.sessionId) {
+        cloud.metaDirty = true;
+        syncNow();
+      }
     });
 
     video.addEventListener('timeupdate', () => {
@@ -820,11 +865,14 @@
     // MARKING STRESSOR EVENTS & PREFERRED SUPPORT MOMENTS
     // =========================================================================
     function markStressorEvent() {
+      if (!requireActiveSession()) return;
       const t = getActiveTimestamp();
       const eventType = state.selectedEventType;
 
       const entry = {
-        uid: Date.now() + Math.random(),
+        id: newUuid(),
+        createdAt: new Date().toISOString(),
+        synced: false,
         markerCategory: 'STRESSOR',
         eventType: eventType,
         eventTimeSec: t,
@@ -845,6 +893,7 @@
       recalculateCardDelta();
 
       renderAll();
+      syncNow();
       showToast(`Stressor logged: ${eventType} at ${t.toFixed(2)}s`, 'warning');
     }
 
@@ -877,6 +926,7 @@
     }
 
     function saveMarkerEntry() {
+      if (!requireActiveSession()) return;
       const ev = Number((parseFloat(cardEventTime.value) || 0).toFixed(2));
       const sup = Number((parseFloat(cardSupportTime.value) || 0).toFixed(2));
       const delta = Number((sup - ev).toFixed(2));
@@ -884,7 +934,9 @@
       const reasonText = cardReason.value.trim() || 'No reason noted';
 
       const entry = {
-        uid: Date.now() + Math.random(),
+        id: newUuid(),
+        createdAt: new Date().toISOString(),
+        synced: false,
         markerCategory: 'SUPPORT_PAIR',
         eventType: eventType,
         eventTimeSec: ev,
@@ -898,6 +950,7 @@
 
       state.entries.push(entry);
       renderAll();
+      syncNow();
       resetResponseCard();
       showToast(`Saved Support Marker (Δt = ${delta >= 0 ? '+' : ''}${delta.toFixed(2)}s)`, 'success');
     }
@@ -908,8 +961,12 @@
     }
 
     function deleteEntry(index) {
-      state.entries.splice(index, 1);
+      const [removed] = state.entries.splice(index, 1);
+      if (removed && removed.synced) {
+        cloud.pendingDeletes.push(removed.id);
+      }
       renderAll();
+      syncNow();
       showToast('Marker removed.', 'info');
     }
 
@@ -1200,6 +1257,476 @@
     }
 
     // =========================================================================
+    // CLOUD BACKEND (Supabase) — SESSION, AUTH, SYNC & LOCAL BACKUP
+    // -------------------------------------------------------------------------
+    // • Every marker gets a client-side UUID → upserts are idempotent, so
+    //   retries after a network failure never create duplicates.
+    // • Everything is mirrored to localStorage first; a page refresh or Wi-Fi
+    //   drop never loses data. Unsynced items are pushed on the next sync.
+    // • Without config.js values the tool runs in offline mode (local backup +
+    //   JSON/CSV export only), exactly like the original version.
+    // =========================================================================
+    const CFG = window.CARFORMER_CONFIG || {};
+    const CLOUD_CONFIGURED = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+    const sb = (CLOUD_CONFIGURED && window.supabase)
+      ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
+      : null;
+
+    const cloud = {
+      user: null,
+      active: false,          // a session (participant × scenario) is open
+      participantId: '',
+      scenario: '',
+      sessionId: null,        // Supabase sessions.id (null in offline mode)
+      pendingDeletes: [],     // marker ids deleted locally but not yet in the cloud
+      metaDirty: false,       // interview notes / video metadata changed
+      syncing: false,
+      resyncQueued: false,
+      lastError: null,
+      lastSyncedAt: null
+    };
+
+    const participantIdInput = document.getElementById('participantId');
+    const scenarioSelectInput = document.getElementById('scenarioSelect');
+    const noteFields = {
+      ideal_moment_definition: document.getElementById('noteIdealMoment'),
+      differences_between_events: document.getElementById('noteEventDifferences'),
+      moments_not_to_speak: document.getElementById('noteDoNotSpeak')
+    };
+
+    function newUuid() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      // RFC4122 v4 fallback for non-secure contexts
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+
+    function requireActiveSession() {
+      if (cloud.active) return true;
+      showToast('Open a session first (Participant ID + Scenario → Open Session).', 'warning');
+      return false;
+    }
+
+    // ---------- Row mapping (frontend camelCase ⇄ database snake_case) ----------
+    function toRow(e) {
+      return {
+        id: e.id,
+        session_id: cloud.sessionId,
+        marker_category: e.markerCategory,
+        event_type: e.eventType,
+        event_time_sec: e.eventTimeSec,
+        support_time_sec: e.supportTimeSec,
+        delay_delta_sec: e.delayDeltaSec,
+        timing_cue: e.timingCue,
+        earlier_vs_later: e.earlierVsLater,
+        emotional_state: e.emotionalState,
+        reason: e.reason,
+        created_at: e.createdAt
+      };
+    }
+
+    function fromRow(r) {
+      const num = (v) => (v === null || v === undefined ? null : Number(v));
+      return {
+        id: r.id,
+        createdAt: r.created_at,
+        synced: true,
+        markerCategory: r.marker_category,
+        eventType: r.event_type,
+        eventTimeSec: num(r.event_time_sec),
+        supportTimeSec: num(r.support_time_sec),
+        delayDeltaSec: num(r.delay_delta_sec),
+        timingCue: r.timing_cue,
+        earlierVsLater: r.earlier_vs_later,
+        emotionalState: r.emotional_state,
+        reason: r.reason || ''
+      };
+    }
+
+    function readNotes() {
+      const out = {};
+      Object.entries(noteFields).forEach(([k, el]) => { out[k] = el.value.trim(); });
+      return out;
+    }
+
+    function writeNotes(notes) {
+      Object.entries(noteFields).forEach(([k, el]) => { el.value = (notes && notes[k]) || ''; });
+    }
+
+    // ---------- Local backup (localStorage) ----------
+    function backupKey(pid, scenario) {
+      return `carformer:phase1:${pid}|${scenario}`;
+    }
+
+    function persistLocal() {
+      if (!cloud.active) return;
+      try {
+        localStorage.setItem(backupKey(cloud.participantId, cloud.scenario), JSON.stringify({
+          savedAt: new Date().toISOString(),
+          sessionId: cloud.sessionId,
+          entries: state.entries,
+          pendingDeletes: cloud.pendingDeletes,
+          metaDirty: cloud.metaDirty,
+          notes: readNotes(),
+          lastStressor: state.lastStressor
+        }));
+      } catch (err) {
+        console.warn('Local backup failed', err);
+      }
+    }
+
+    function loadLocal(pid, scenario) {
+      try {
+        const raw = localStorage.getItem(backupKey(pid, scenario));
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // ---------- Sync status UI ----------
+    function pendingCount() {
+      return state.entries.filter((e) => !e.synced).length + cloud.pendingDeletes.length + (cloud.metaDirty ? 1 : 0);
+    }
+
+    function setSyncBadge(text, tone) {
+      const tones = {
+        gray: ['bg-slate-900 text-slate-400 border-slate-600', 'bg-slate-500'],
+        amber: ['bg-amber-500/10 text-amber-300 border-amber-500/40', 'bg-amber-400'],
+        sky: ['bg-sky-500/10 text-sky-300 border-sky-500/40', 'bg-sky-400 animate-pulse'],
+        green: ['bg-emerald-500/10 text-emerald-300 border-emerald-500/40', 'bg-emerald-400'],
+        red: ['bg-rose-500/10 text-rose-300 border-rose-500/40', 'bg-rose-400']
+      };
+      const [badge, dot] = tones[tone] || tones.gray;
+      document.getElementById('syncStatus').className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs ${badge}`;
+      document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${dot}`;
+      document.getElementById('syncText').textContent = text;
+    }
+
+    function updateCloudUI() {
+      const authBtn = document.getElementById('authBtn');
+      const authUserLabel = document.getElementById('authUserLabel');
+      const syncBtn = document.getElementById('syncBtn');
+      const sessionBtn = document.getElementById('sessionBtn');
+      const sessionInfo = document.getElementById('sessionInfo');
+
+      // Auth controls
+      authBtn.classList.toggle('hidden', !sb);
+      authBtn.textContent = cloud.user ? 'Sign Out' : 'Sign In';
+      authUserLabel.classList.toggle('hidden', !cloud.user);
+      authUserLabel.textContent = cloud.user ? cloud.user.email : '';
+      syncBtn.classList.toggle('hidden', !(sb && cloud.user && cloud.active));
+
+      // Session controls
+      participantIdInput.disabled = cloud.active;
+      scenarioSelectInput.disabled = cloud.active;
+      [participantIdInput, scenarioSelectInput].forEach((el) => el.classList.toggle('opacity-60', cloud.active));
+      sessionBtn.textContent = cloud.active ? 'Close Session' : 'Open Session';
+      sessionBtn.className = cloud.active
+        ? 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3.5 py-1.5 rounded-lg transition'
+        : 'bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow transition';
+      if (cloud.active) {
+        sessionInfo.innerHTML = `Session: <strong class="text-slate-100">${escapeHtml(cloud.participantId)}</strong> · <span class="text-slate-300">${escapeHtml(cloud.scenario)}</span>`;
+      } else {
+        sessionInfo.innerHTML = 'No session open — enter Participant ID &amp; Scenario, then click <strong class="text-sky-400">Open Session</strong>.';
+      }
+
+      // Sync badge
+      const pending = pendingCount();
+      if (!CLOUD_CONFIGURED) return setSyncBadge('Offline mode · local backup only', 'gray');
+      if (!sb) return setSyncBadge('Supabase library failed to load · local backup only', 'red');
+      if (!cloud.user) return setSyncBadge(pending ? `Not signed in · ${pending} pending` : 'Not signed in', 'amber');
+      if (!cloud.active) return setSyncBadge('Connected', 'green');
+      if (cloud.syncing) return setSyncBadge('Syncing…', 'sky');
+      if (cloud.lastError) return setSyncBadge(`Sync failed (${pending} pending) — ${cloud.lastError}`, 'red');
+      if (pending) return setSyncBadge(`${pending} pending`, 'amber');
+      const t = cloud.lastSyncedAt ? cloud.lastSyncedAt.toLocaleTimeString() : '';
+      setSyncBadge(`All saved to cloud ${t}`, 'green');
+    }
+
+    // ---------- Sync engine ----------
+    async function syncNow(manual = false) {
+      persistLocal();
+      if (!sb || !cloud.user || !cloud.active || !cloud.sessionId) {
+        updateCloudUI();
+        if (manual) showToast('Not connected — data is kept in the local backup.', 'warning');
+        return;
+      }
+      if (cloud.syncing) {
+        cloud.resyncQueued = true;
+        return;
+      }
+      cloud.syncing = true;
+      updateCloudUI();
+
+      try {
+        // 1. Session metadata + final interview notes
+        if (cloud.metaDirty) {
+          cloud.metaDirty = false;
+          const { error } = await sb.from('sessions').update({
+            ...readNotes(),
+            video_filename: state.videoFileName || null,
+            video_duration_sec: state.duration ? Number(state.duration.toFixed(2)) : null,
+            updated_at: new Date().toISOString()
+          }).eq('id', cloud.sessionId);
+          if (error) { cloud.metaDirty = true; throw error; }
+        }
+
+        // 2. New markers (idempotent upsert by client UUID)
+        const pending = state.entries.filter((e) => !e.synced);
+        if (pending.length) {
+          const { error } = await sb.from('markers').upsert(pending.map(toRow));
+          if (error) throw error;
+          pending.forEach((e) => { e.synced = true; });
+        }
+
+        // 3. Deleted markers
+        if (cloud.pendingDeletes.length) {
+          const ids = [...cloud.pendingDeletes];
+          const { error } = await sb.from('markers').delete().in('id', ids);
+          if (error) throw error;
+          cloud.pendingDeletes = cloud.pendingDeletes.filter((id) => !ids.includes(id));
+        }
+
+        cloud.lastError = null;
+        cloud.lastSyncedAt = new Date();
+        if (manual) showToast('Synced to cloud.', 'success');
+      } catch (err) {
+        cloud.lastError = err.message || String(err);
+        console.error('Sync failed', err);
+        if (manual) showToast(`Sync failed: ${cloud.lastError}`, 'error');
+      } finally {
+        cloud.syncing = false;
+        persistLocal();
+        updateCloudUI();
+        if (cloud.resyncQueued) {
+          cloud.resyncQueued = false;
+          syncNow();
+        }
+      }
+    }
+
+    // Retry automatically every 20 s while something is pending, and when the network returns
+    setInterval(() => { if (cloud.active && pendingCount() > 0 && !cloud.syncing) syncNow(); }, 20000);
+    window.addEventListener('online', () => syncNow());
+
+    // Interview notes → debounced save
+    let notesTimer = null;
+    Object.values(noteFields).forEach((el) => {
+      el.addEventListener('input', () => {
+        if (!cloud.active) return;
+        cloud.metaDirty = true;
+        persistLocal();
+        updateCloudUI();
+        clearTimeout(notesTimer);
+        notesTimer = setTimeout(() => syncNow(), 1500);
+      });
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+      persistLocal();
+      if (cloud.active && sb && pendingCount() > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // ---------- Open / close session ----------
+    function resetWorkspace() {
+      state.entries = [];
+      state.lastStressor = null;
+      cloud.pendingDeletes = [];
+      cloud.metaDirty = false;
+      cloud.lastError = null;
+      writeNotes(null);
+      lastEventDisplay.textContent = 'None (0.00s)';
+      renderAll();
+    }
+
+    function applyLastStressor() {
+      const stressors = state.entries.filter((e) => e.markerCategory === 'STRESSOR');
+      const last = state.lastStressor || (stressors.length
+        ? { eventTime: stressors[stressors.length - 1].eventTimeSec, eventType: stressors[stressors.length - 1].eventType }
+        : null);
+      state.lastStressor = last;
+      lastEventDisplay.textContent = last ? `${last.eventType} @ ${Number(last.eventTime).toFixed(2)}s` : 'None (0.00s)';
+    }
+
+    async function openSession() {
+      const pid = participantIdInput.value.trim();
+      const scenario = scenarioSelectInput.value;
+      if (!pid) {
+        showToast('Please enter a Participant ID.', 'warning');
+        participantIdInput.focus();
+        return;
+      }
+      if (sb && !cloud.user) {
+        showToast('Sign in to save to the cloud — or continue offline after closing the dialog.', 'info');
+        openLoginModal();
+        return;
+      }
+
+      const backup = loadLocal(pid, scenario);
+      resetWorkspace();
+      const sessionBtn = document.getElementById('sessionBtn');
+      sessionBtn.disabled = true;
+
+      try {
+        if (sb && cloud.user) {
+          setSyncBadge('Opening session…', 'sky');
+          // Find or create the (participant, scenario) session
+          let { data: session, error } = await sb.from('sessions')
+            .select('*').eq('participant_id', pid).eq('scenario', scenario).maybeSingle();
+          if (error) throw error;
+          let isNew = false;
+          if (!session) {
+            ({ data: session, error } = await sb.from('sessions').insert({
+              participant_id: pid,
+              scenario: scenario,
+              video_filename: state.videoFileName || null,
+              video_duration_sec: state.duration ? Number(state.duration.toFixed(2)) : null
+            }).select().single());
+            if (error) throw error;
+            isNew = true;
+          }
+
+          const { data: rows, error: mErr } = await sb.from('markers')
+            .select('*').eq('session_id', session.id).order('created_at', { ascending: true });
+          if (mErr) throw mErr;
+
+          cloud.sessionId = session.id;
+          state.entries = rows.map(fromRow);
+          writeNotes(session);
+
+          // Merge unsynced work from this computer's local backup
+          let recovered = 0;
+          if (backup && (!backup.sessionId || backup.sessionId === session.id)) {
+            const known = new Set(state.entries.map((e) => e.id));
+            (backup.entries || []).forEach((e) => {
+              if (!e.synced && !known.has(e.id)) { state.entries.push(e); recovered++; }
+            });
+            const deletes = new Set(backup.pendingDeletes || []);
+            state.entries = state.entries.filter((e) => !deletes.has(e.id));
+            cloud.pendingDeletes = [...deletes];
+            if (backup.metaDirty) { writeNotes(backup.notes); cloud.metaDirty = true; }
+            state.entries.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+          }
+
+          showToast(isNew
+            ? `New session created: ${pid} · ${scenario}`
+            : `Loaded ${rows.length} saved markers for ${pid} · ${scenario}${recovered ? ` (+${recovered} recovered from local backup)` : ''}`,
+            'success');
+        } else {
+          // Offline mode: restore this computer's local backup only
+          cloud.sessionId = null;
+          if (backup) {
+            state.entries = backup.entries || [];
+            writeNotes(backup.notes);
+            state.lastStressor = backup.lastStressor || null;
+          }
+          showToast(backup ? `Restored local backup (${state.entries.length} markers).` : `Offline session opened: ${pid}`, 'info');
+        }
+
+        cloud.active = true;
+        cloud.participantId = pid;
+        cloud.scenario = scenario;
+        applyLastStressor();
+        renderAll();
+        syncNow();
+      } catch (err) {
+        console.error(err);
+        cloud.sessionId = null;
+        showToast(`Could not open session: ${err.message || err}`, 'error');
+      } finally {
+        sessionBtn.disabled = false;
+        updateCloudUI();
+      }
+    }
+
+    async function closeSession() {
+      if (sb && cloud.user && cloud.sessionId) {
+        await syncNow();
+        if (pendingCount() > 0) {
+          const ok = confirm(`${pendingCount()} change(s) are not yet in the cloud. They stay in this computer's local backup and will sync the next time you open this session. Close anyway?`);
+          if (!ok) return;
+        }
+      }
+      persistLocal();
+      cloud.active = false;
+      cloud.sessionId = null;
+      resetWorkspace();
+      updateCloudUI();
+      showToast('Session closed.', 'info');
+    }
+
+    function toggleSession() {
+      return cloud.active ? closeSession() : openSession();
+    }
+
+    // ---------- Auth ----------
+    const loginModal = document.getElementById('loginModal');
+    const loginError = document.getElementById('loginError');
+
+    function openLoginModal() {
+      loginError.classList.add('hidden');
+      loginModal.classList.remove('hidden');
+      loginModal.classList.add('flex');
+      document.getElementById('loginEmail').focus();
+    }
+
+    function closeLoginModal() {
+      loginModal.classList.add('hidden');
+      loginModal.classList.remove('flex');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('loginEmail').value.trim(),
+        password: document.getElementById('loginPassword').value
+      });
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+      if (error) {
+        loginError.textContent = error.message;
+        loginError.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('loginPassword').value = '';
+      closeLoginModal();
+      showToast('Signed in.', 'success');
+    });
+
+    async function handleAuthButton() {
+      if (!sb) return;
+      if (!cloud.user) return openLoginModal();
+      if (cloud.active) await closeSession();
+      if (cloud.active) return; // user cancelled closing
+      await sb.auth.signOut();
+      showToast('Signed out.', 'info');
+    }
+
+    async function initCloud() {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        cloud.user = data.session ? data.session.user : null;
+        sb.auth.onAuthStateChange((_event, session) => {
+          cloud.user = session ? session.user : null;
+          updateCloudUI();
+          if (cloud.user && cloud.active) syncNow();
+        });
+      }
+      updateCloudUI();
+    }
+    initCloud();
+
+    // =========================================================================
     // KEYBOARD SHORTCUTS (Safely disabled while typing in form fields)
     // =========================================================================
     document.addEventListener('keydown', (e) => {
@@ -1207,7 +1734,8 @@
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) &&
                        document.activeElement.type !== 'range' &&
                        document.activeElement.type !== 'file';
-      if (isTyping) return;
+      if (e.code === 'Escape') closeLoginModal();
+      if (isTyping || !loginModal.classList.contains('hidden')) return;
 
       if (e.code === 'KeyE') {
         e.preventDefault();
