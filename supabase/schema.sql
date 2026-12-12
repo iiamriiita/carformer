@@ -1,113 +1,161 @@
 -- =============================================================================
--- CarFormer Phase 1 – Supabase schema
+-- CarFormer Phase 1 – Supabase schema (v2)
+-- 結構對應研究團隊的 Phase1_Data.xlsx：
+--   scenarios    = 情境設定（3 列）
+--   participants = Sessions + Interview_Overall（一位受測者一列）
+--   runs         = Phase1_Data（一位受測者 × 一個情境 = 一列）
+--   marks        = 受測者每次按空白鍵的紀錄（第一次 = Marked time）
+--
 -- 在 Supabase Dashboard → SQL Editor 貼上並執行一次即可。
+-- ⚠️ 會刪除 v1 的 sessions / markers 資料表（只有測試資料）。
 -- =============================================================================
 
 create extension if not exists pgcrypto;
 
--- -----------------------------------------------------------------------------
--- 1. sessions：一位受試者 × 一個情境 = 一個 session
--- -----------------------------------------------------------------------------
-create table if not exists public.sessions (
-  id                          uuid primary key default gen_random_uuid(),
-  participant_id              text not null,
-  scenario                    text not null,
-  video_filename              text,
-  video_duration_sec          numeric(10,2),
-  -- Final post-session interview notes
-  ideal_moment_definition     text not null default '',
-  differences_between_events  text not null default '',
-  moments_not_to_speak        text not null default '',
-  created_by                  uuid default auth.uid() references auth.users(id),
-  created_at                  timestamptz not null default now(),
-  updated_at                  timestamptz not null default now(),
+-- v1 cleanup ------------------------------------------------------------------
+drop view  if exists public.markers_flat;
+drop view  if exists public.delay_stats_by_event;
+drop table if exists public.markers;
+drop table if exists public.sessions;
+
+-- 1. scenarios ----------------------------------------------------------------
+create table if not exists public.scenarios (
+  scenario           text primary key,
+  scenario_number    int  not null unique check (scenario_number between 1 and 3),
+  name_zh            text not null,
+  name_en            text not null,
+  default_onset_sec  numeric(10,2)   -- 預設事件發生時間；試做量測後填入
+);
+
+insert into public.scenarios (scenario, scenario_number, name_zh, name_en) values
+  ('Blocked',                1, '道路受阻',        'Blocked'),
+  ('Near miss',              2, '險些碰撞',        'Near miss'),
+  ('Time pressure + detour', 3, '時間壓力＋繞道',  'Time pressure + detour')
+on conflict (scenario) do nothing;
+
+-- 2. participants -------------------------------------------------------------
+create table if not exists public.participants (
+  participant_id        text primary key,
+  scenario_order        text,            -- e.g. '2-1-3'
+  session_date          date,
+  start_time            time,
+  conductor             text,
+  note_taker            text,
+  consent_signed        boolean,
+  recording_consent     boolean,
+  practice_done         boolean,
+  eye_tracking_file     text,
+  technical_issues      text,
+  q3_timing_preference  text,            -- 不同情境是否該在不同時間開口
+  q4_silent_moments     text,            -- 不舒服但希望助理保持安靜的時刻
+  q5_other              text,
+  completed_at          timestamptz,
+  created_by            uuid default auth.uid() references auth.users(id),
+  created_at            timestamptz not null default now(),
+  updated_at            timestamptz not null default now()
+);
+
+-- 3. runs ---------------------------------------------------------------------
+create table if not exists public.runs (
+  id                      uuid primary key default gen_random_uuid(),
+  participant_id          text not null references public.participants(participant_id) on delete cascade on update cascade,
+  scenario                text not null references public.scenarios(scenario),
+  run_number              int check (run_number between 1 and 3),
+  recording_file          text,
+  video_duration_sec      numeric(10,2),
+  event_onset_sec         numeric(10,2),
+  onset_source            text check (onset_source in ('preset', 'manual')),
+  marked_time_sec         numeric(10,2),
+  delta_sec               numeric(10,2) generated always as (marked_time_sec - event_onset_sec) stored,
+  no_moment_marked        boolean not null default false,
+  q1_why                  text,
+  q2_earlier_later        text,
+  no_mark_why             text,
+  conductor_observations  text,
+  notes                   text,
+  run_valid               boolean not null default true,
+  created_by              uuid default auth.uid() references auth.users(id),
+  created_at              timestamptz not null default now(),
+  updated_at              timestamptz not null default now(),
   unique (participant_id, scenario)
 );
 
--- -----------------------------------------------------------------------------
--- 2. markers：Stressor 單筆紀錄 或 Stressor + Preferred Support 配對
---    id 由前端產生（UUID），重送時以 upsert 去重，網路不穩也不會重複寫入。
--- -----------------------------------------------------------------------------
-create table if not exists public.markers (
-  id                uuid primary key,
-  session_id        uuid not null references public.sessions(id) on delete cascade,
-  marker_category   text not null check (marker_category in ('STRESSOR', 'SUPPORT_PAIR')),
-  event_type        text not null,
-  event_time_sec    numeric(10,2),
-  support_time_sec  numeric(10,2),
-  delay_delta_sec   numeric(10,2),
-  timing_cue        text,
-  earlier_vs_later  text,
-  emotional_state   text,
-  reason            text,
-  created_by        uuid default auth.uid() references auth.users(id),
-  created_at        timestamptz not null default now()
+-- 4. marks --------------------------------------------------------------------
+create table if not exists public.marks (
+  id          uuid primary key,          -- 由前端產生，重送時不會重複
+  run_id      uuid not null references public.runs(id) on delete cascade,
+  time_sec    numeric(10,2) not null,
+  created_by  uuid default auth.uid() references auth.users(id),
+  created_at  timestamptz not null default now()
 );
+create index if not exists marks_run_id_idx on public.marks(run_id);
 
-create index if not exists markers_session_id_idx on public.markers(session_id);
+-- 5. Row Level Security：只有登入的研究人員可以讀寫 ---------------------------
+alter table public.scenarios    enable row level security;
+alter table public.participants enable row level security;
+alter table public.runs         enable row level security;
+alter table public.marks        enable row level security;
 
--- -----------------------------------------------------------------------------
--- 3. Row Level Security：只有登入的研究人員可以讀寫；匿名者一律拒絕。
---    （請同時在 Authentication 設定中關閉公開註冊，研究人員帳號由管理者建立。）
--- -----------------------------------------------------------------------------
-alter table public.sessions enable row level security;
-alter table public.markers  enable row level security;
-
-drop policy if exists "researchers full access" on public.sessions;
-create policy "researchers full access" on public.sessions
+drop policy if exists "researchers full access" on public.scenarios;
+create policy "researchers full access" on public.scenarios
+  for all to authenticated using (true) with check (true);
+drop policy if exists "researchers full access" on public.participants;
+create policy "researchers full access" on public.participants
+  for all to authenticated using (true) with check (true);
+drop policy if exists "researchers full access" on public.runs;
+create policy "researchers full access" on public.runs
+  for all to authenticated using (true) with check (true);
+drop policy if exists "researchers full access" on public.marks;
+create policy "researchers full access" on public.marks
   for all to authenticated using (true) with check (true);
 
-drop policy if exists "researchers full access" on public.markers;
-create policy "researchers full access" on public.markers
-  for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.scenarios, public.participants, public.runs, public.marks to authenticated;
 
-grant select, insert, update, delete on public.sessions to authenticated;
-grant select, insert, update, delete on public.markers  to authenticated;
-
--- -----------------------------------------------------------------------------
--- 4. 分析用 views（Table Editor 可直接匯出 CSV）
--- -----------------------------------------------------------------------------
-
--- 攤平的 marker 表：每列帶受試者與情境
-create or replace view public.markers_flat
+-- 6. Summary view：與 Excel 的 Summary 分頁同一套規則 ------------------------
+--   used    = run_valid 且有 Δt（未標記的不算）
+--   outlier = Δt 落在該情境 mean ± 2 SD 之外（used 少於 2 筆時不判定）
+--   final   = 排除離群值後的平均 → Phase 2 開口時機
+create or replace view public.phase1_summary
 with (security_invoker = true) as
+with used as (
+  select r.scenario, r.delta_sec
+  from public.runs r
+  where r.run_valid and r.delta_sec is not null and not r.no_moment_marked
+),
+stats as (
+  select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
+  from used group by scenario
+),
+flagged as (
+  select u.scenario, u.delta_sec,
+         (s.n_used >= 2 and (u.delta_sec < s.mean_dt - 2 * s.sd_dt or u.delta_sec > s.mean_dt + 2 * s.sd_dt)) as is_outlier
+  from used u join stats s using (scenario)
+),
+kept as (
+  select scenario, count(*) as n_kept, avg(delta_sec) as final_mean, stddev_samp(delta_sec) as final_sd
+  from flagged where not is_outlier group by scenario
+),
+no_mark as (
+  select scenario, count(*) as n_no_moment
+  from public.runs where run_valid and no_moment_marked group by scenario
+)
 select
-  s.participant_id,
-  s.scenario,
-  s.video_filename,
-  m.marker_category,
-  m.event_type,
-  m.event_time_sec,
-  m.support_time_sec,
-  m.delay_delta_sec,
-  m.timing_cue,
-  m.earlier_vs_later,
-  m.emotional_state,
-  m.reason,
-  m.created_at,
-  m.id         as marker_id,
-  s.id         as session_id
-from public.markers m
-join public.sessions s on s.id = m.session_id
-order by s.participant_id, s.scenario, m.created_at;
+  sc.scenario_number,
+  sc.scenario,
+  coalesce(s.n_used, 0)                         as n_used,
+  round(s.mean_dt, 2)                           as mean_delta_sec,
+  round(s.sd_dt, 2)                             as sd_sec,
+  round(s.mean_dt - 2 * s.sd_dt, 2)             as lower_limit_sec,
+  round(s.mean_dt + 2 * s.sd_dt, 2)             as upper_limit_sec,
+  coalesce(s.n_used, 0) - coalesce(k.n_kept, 0) as n_outliers,
+  coalesce(k.n_kept, 0)                         as n_kept,
+  round(k.final_mean, 2)                        as final_mean_delta_sec,
+  round(k.final_sd, 2)                          as final_sd_sec,
+  coalesce(nm.n_no_moment, 0)                   as n_no_moment_marked
+from public.scenarios sc
+left join stats   s  on s.scenario  = sc.scenario
+left join kept    k  on k.scenario  = sc.scenario
+left join no_mark nm on nm.scenario = sc.scenario
+order by sc.scenario_number;
 
--- Phase 2 用：各事件類型的延遲統計（全部受試者）
-create or replace view public.delay_stats_by_event
-with (security_invoker = true) as
-select
-  event_type,
-  count(*)                                   as n,
-  count(distinct s.participant_id)           as n_participants,
-  round(avg(delay_delta_sec), 3)             as mean_delay_sec,
-  round(stddev_samp(delay_delta_sec), 3)     as sd_delay_sec,
-  percentile_cont(0.5) within group (order by delay_delta_sec) as median_delay_sec,
-  min(delay_delta_sec)                       as min_delay_sec,
-  max(delay_delta_sec)                       as max_delay_sec
-from public.markers m
-join public.sessions s on s.id = m.session_id
-where m.marker_category = 'SUPPORT_PAIR'
-group by event_type
-order by event_type;
-
-grant select on public.markers_flat         to authenticated;
-grant select on public.delay_stats_by_event to authenticated;
+grant select on public.phase1_summary to authenticated;

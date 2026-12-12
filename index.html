@@ -1,1764 +1,1261 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarFormer – Phase 1 Timestamp Marker & Data Collector</title>
-  <!-- Load Tailwind CSS -->
+  <title>CarFormer Phase 1 · Experiment</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- Supabase client + connection config -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    // Supabase connection. The publishable (anon) key is meant to be public; data is
-    // protected by Row Level Security (sign-in required). NEVER put a service_role/secret key here.
-    // Leave both empty for offline mode (local backup + JSON/CSV export only).
+    // Supabase connection. The publishable key is meant to be public; data is protected by
+    // Row Level Security (sign-in required). NEVER put a service_role / secret key here.
     window.CARFORMER_CONFIG = {
       SUPABASE_URL: 'https://kopfsmxkghaduwplemko.supabase.co',
       SUPABASE_ANON_KEY: 'sb_publishable_kT66cDesDZvgtFkQNIC3OA_nJpFsdR5'
     };
-  </script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-          },
-          colors: {
-            slate: {
-              850: '#172033',
-              950: '#0a0f1d',
-            }
-          }
-        }
-      }
-    };
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: { extend: { fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'sans-serif'] } } }
+      };
+    }
   </script>
   <style>
-    /* Custom precision range slider styling to match sleek slate/sky-blue theme */
-    input[type="range"].precision-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 8px;
-      background: #334155;
-      border-radius: 9999px;
-      outline: none;
-      cursor: pointer;
-    }
-    input[type="range"].precision-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #0f172a;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.12s ease;
-    }
-    input[type="range"].precision-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
-      background: #7dd3fc;
-    }
-    input[type="range"].precision-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #0f172a;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.12s ease;
-    }
-    /* Custom scrollbar for log list */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-      border-radius: 6px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 6px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
+    input[type="range"].scrub { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #334155; border-radius: 9999px; outline: none; cursor: pointer; }
+    input[type="range"].scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #38bdf8; border: 2px solid #0f172a; cursor: pointer; }
+    input[type="range"].scrub::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #38bdf8; border: 2px solid #0f172a; cursor: pointer; }
+    .field { width: 100%; background: #0f172a; border: 1px solid #475569; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #f1f5f9; outline: none; }
+    .field:focus { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8; }
+    .lbl { display: block; font-size: 0.75rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.25rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 0.75rem; padding: 1.25rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: 600; font-size: 0.875rem; padding: 0.55rem 1rem; border-radius: 0.5rem; transition: background-color .15s; }
+    .btn-primary { background: #38bdf8; color: #020617; } .btn-primary:hover { background: #7dd3fc; }
+    .btn-ghost { background: #334155; color: #f1f5f9; border: 1px solid #475569; } .btn-ghost:hover { background: #475569; }
+    .btn-go { background: #10b981; color: #020617; } .btn-go:hover { background: #34d399; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .q-box { background: #0f172a; border: 1px solid #334155; border-radius: 0.5rem; padding: 0.6rem 0.8rem; margin-bottom: 0.4rem; }
+    kbd { background: #334155; color: #e2e8f0; padding: 0 0.35rem; border-radius: 0.25rem; font-family: ui-monospace, monospace; font-size: 0.75rem; }
+    #markFlash { transition: opacity .25s ease; }
   </style>
 </head>
-<body class="bg-slate-900 text-slate-50 font-sans antialiased min-h-screen p-3 sm:p-5">
+<body class="bg-slate-900 text-slate-50 font-sans antialiased min-h-screen">
 
-  <!-- Non-blocking Toast Notification Banner (Replaces alert()) -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
 
-  <div class="max-w-7xl mx-auto space-y-5">
-
-    <!-- 1. HEADER & SESSION METADATA -->
-    <header class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-4 shadow-lg">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+  <!-- ===================================================================== -->
+  <!-- HEADER                                                                -->
+  <!-- ===================================================================== -->
+  <header class="border-b border-slate-800 bg-slate-950/60">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
         <div>
-          <div class="flex items-center gap-2.5">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-sm">CF</span>
-            <h1 class="text-lg sm:text-xl font-bold text-sky-400 tracking-tight">
-              CarFormer – Phase 1 Timestamp Marker &amp; Data Collector
-            </h1>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">
-            Timing Elicitation Study &bull; Post-Drive Video Review &amp; Qualitative Interview Logger
-          </p>
+          <div class="font-bold text-sky-400 leading-tight">CarFormer Phase 1</div>
+          <div class="text-xs text-slate-400" data-i18n="appSubtitle"></div>
         </div>
-
-        <!-- Session Metadata & Export Controls -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <!-- Participant ID -->
-          <div class="flex flex-col">
-            <label for="participantId" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Participant ID</label>
-            <input
-              type="text"
-              id="participantId"
-              value="P01"
-              placeholder="e.g. P01–P24"
-              class="bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none text-slate-100 text-sm px-3 py-2 rounded-lg w-28 font-medium"
-            />
-          </div>
-
-          <!-- Scenario Category Selector -->
-          <div class="flex flex-col">
-            <label for="scenarioSelect" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Scenario Category</label>
-            <select
-              id="scenarioSelect"
-              class="bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none text-slate-100 text-sm px-3 py-2 rounded-lg"
-            >
-              <option value="NVHA – Frustrated [Town03]" selected>NVHA – Frustrated [Town03]</option>
-              <option value="BASELINE [Town10HD_Opt]">BASELINE [Town10HD_Opt]</option>
-              <option value="PVHA [Town07]">PVHA [Town07]</option>
-              <option value="PVLA [Town04]">PVLA [Town04]</option>
-              <option value="NVLA [Town11]">NVLA [Town11]</option>
-            </select>
-          </div>
-
-          <!-- Video File Uploader -->
-          <div class="flex flex-col">
-            <label for="videoInput" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-0.5">Driving Recording</label>
-            <label class="flex items-center gap-2 bg-slate-900 hover:bg-slate-950 border border-slate-600 hover:border-sky-400 text-slate-200 text-sm px-3 py-2 rounded-lg cursor-pointer transition">
-              <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span id="videoFileName" class="truncate max-w-[150px] text-xs font-medium">Load Video...</span>
-              <input type="file" id="videoInput" accept="video/*" class="hidden" />
-            </label>
-          </div>
-
-          <!-- Dual Export Buttons -->
-          <div class="flex items-end gap-2 pt-3 sm:pt-4">
-            <button
-              type="button"
-              onclick="exportJSON()"
-              class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5"
-              title="Export complete session metadata, summary statistics, markers, and interview notes as JSON"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Export JSON
-            </button>
-            <button
-              type="button"
-              onclick="exportCSV()"
-              class="bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5"
-              title="Export flat marker table as CSV"
-            >
-              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Export CSV
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <!-- 1b. CLOUD SESSION & SYNC BAR -->
-    <section class="bg-slate-800/90 border border-slate-700/80 rounded-xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-        <span id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs bg-slate-900 text-slate-400 border-slate-600">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="syncText">Offline</span>
-        </span>
-        <span id="sessionInfo" class="text-slate-400">No session open — enter Participant ID &amp; Scenario, then click <strong class="text-sky-400">Open Session</strong>.</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span id="authUserLabel" class="text-xs text-slate-400 hidden"></span>
-        <button type="button" id="authBtn" onclick="handleAuthButton()" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3 py-1.5 rounded-lg transition">Sign In</button>
-        <button type="button" id="syncBtn" onclick="syncNow(true)" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3 py-1.5 rounded-lg transition">Sync Now</button>
-        <button type="button" id="sessionBtn" onclick="toggleSession()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow transition">Open Session</button>
+        <span id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs bg-slate-900 text-slate-400 border-slate-600">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span><span id="syncText"></span>
+        </span>
+        <span id="userLabel" class="text-xs text-slate-400 hidden"></span>
+        <button type="button" id="langBtn" class="btn btn-ghost !py-1 !px-2.5 !text-xs" onclick="toggleLang()"></button>
+        <button type="button" id="signOutBtn" class="btn btn-ghost !py-1 !px-2.5 !text-xs hidden" onclick="signOut()" data-i18n="signOut"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN: LOGIN                                                         -->
+    <!-- ===================================================================== -->
+    <section id="screenLogin" class="hidden max-w-sm mx-auto card space-y-3">
+      <h1 class="text-lg font-bold text-sky-400" data-i18n="loginTitle"></h1>
+      <p class="text-xs text-slate-400" data-i18n="loginHint"></p>
+      <form id="loginForm" class="space-y-3">
+        <div><label class="lbl" for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="username" class="field" /></div>
+        <div><label class="lbl" for="loginPassword" data-i18n="password"></label><input id="loginPassword" type="password" required autocomplete="current-password" class="field" /></div>
+        <p id="loginError" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" id="loginSubmit" class="btn btn-primary w-full" data-i18n="signIn"></button>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN: START (participant ID)                                        -->
+    <!-- ===================================================================== -->
+    <section id="screenStart" class="hidden max-w-xl mx-auto space-y-5">
+      <div class="card space-y-4">
+        <h1 class="text-lg font-bold" data-i18n="startTitle"></h1>
+        <form id="startForm" class="flex gap-2">
+          <input id="pidInput" class="field !text-base font-semibold uppercase" placeholder="P01" autocomplete="off" />
+          <button type="submit" class="btn btn-primary shrink-0" data-i18n="startBtn"></button>
+        </form>
+        <p class="text-xs text-slate-400" data-i18n="startHint"></p>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-slate-300" data-i18n="recentTitle"></h2>
+          <button type="button" class="text-xs text-sky-400 hover:underline" onclick="loadRecent()" data-i18n="refresh"></button>
+        </div>
+        <div id="recentList" class="flex flex-wrap gap-2 text-xs"></div>
       </div>
     </section>
 
-    <!-- Sign-in Modal -->
-    <div id="loginModal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-      <form id="loginForm" class="bg-slate-800 border border-slate-600 rounded-xl p-5 w-full max-w-sm space-y-3 shadow-2xl">
-        <h2 class="text-base font-bold text-sky-400">Researcher Sign In</h2>
-        <p class="text-xs text-slate-400">Accounts are created by the study admin in the Supabase dashboard.</p>
-        <div>
-          <label for="loginEmail" class="block text-[11px] font-semibold text-slate-300 mb-1">Email</label>
-          <input id="loginEmail" type="email" required autocomplete="username" class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-sm text-slate-100" />
+    <!-- ===================================================================== -->
+    <!-- SCREEN: SESSION                                                       -->
+    <!-- ===================================================================== -->
+    <section id="screenSession" class="hidden space-y-5">
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="sessionPid" class="text-2xl font-bold"></span>
+          <span id="sessionOrder" class="text-xs text-slate-400"></span>
         </div>
-        <div>
-          <label for="loginPassword" class="block text-[11px] font-semibold text-slate-300 mb-1">Password</label>
-          <input id="loginPassword" type="password" required autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-sm text-slate-100" />
+        <button type="button" class="btn btn-ghost !text-xs" onclick="closeParticipant()" data-i18n="switchParticipant"></button>
+      </div>
+
+      <!-- Stepper -->
+      <nav id="stepper" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></nav>
+
+      <!-- PANEL: CHECK-IN -->
+      <div id="panelCheckin" class="card space-y-4 hidden">
+        <h2 class="text-base font-bold" data-i18n="checkinTitle"></h2>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div><label class="lbl" data-i18n="sessionDate"></label><input type="date" class="field" data-p="session_date" /></div>
+          <div><label class="lbl" data-i18n="startTime"></label><input type="time" class="field" data-p="start_time" /></div>
+          <div><label class="lbl">Conductor</label><input class="field" data-p="conductor" /></div>
+          <div><label class="lbl">Note-taker</label><input class="field" data-p="note_taker" /></div>
         </div>
-        <p id="loginError" class="text-xs text-rose-400 hidden"></p>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeLoginModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-lg transition">Cancel</button>
-          <button type="submit" id="loginSubmit" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg transition">Sign In</button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="flex items-center gap-2 q-box cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-sky-400" data-p="consent_signed" /><span class="text-sm" data-i18n="consentSigned"></span></label>
+          <label class="flex items-center gap-2 q-box cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-sky-400" data-p="recording_consent" /><span class="text-sm" data-i18n="recordingConsent"></span></label>
+          <label class="flex items-center gap-2 q-box cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-sky-400" data-p="practice_done" /><span class="text-sm" data-i18n="practiceDone"></span></label>
         </div>
-      </form>
-    </div>
-
-    <!-- MAIN WORKSPACE GRID -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-
-      <!-- LEFT COLUMN (7 cols): Video Player, Precision Slider, Event Tagging & Inline Response Card -->
-      <div class="xl:col-span-7 space-y-5">
-
-        <!-- 2. VIDEO PLAYER & PRECISION TIMESTAMP SELECTION SLIDER -->
-        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg space-y-3.5">
-          <!-- Video Container -->
-          <div class="relative bg-black rounded-lg overflow-hidden border border-slate-700/80 aspect-video flex items-center justify-center">
-            <video id="videoPlayer" class="w-full h-full object-contain" playsinline></video>
-            <div id="videoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center pointer-events-none">
-              <svg class="w-12 h-12 text-slate-600 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <p class="text-sm font-medium text-slate-300">No Driving Video Loaded</p>
-              <p class="text-xs text-slate-500 mt-1">Upload a CARLA screen recording above to begin timestamp review</p>
-            </div>
-          </div>
-
-          <!-- Live Time & Active Stressor Status Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs sm:text-sm">
-            <div class="flex items-center gap-4">
-              <span>
-                Current: <strong id="currentTimeDisplay" class="text-sky-400 font-mono text-sm sm:text-base">0.00s</strong>
-              </span>
-              <span class="text-slate-500">/</span>
-              <span>
-                Duration: <strong id="durationDisplay" class="text-slate-300 font-mono">0.00s</strong>
-              </span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-slate-400">Active Stressor:</span>
-              <span id="lastEventDisplay" class="inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-md font-semibold text-xs">
-                None (0.00s)
-              </span>
-            </div>
-          </div>
-
-          <!-- Interactive Precision Timestamp Selection Slider & Visual Marker Track -->
-          <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3 space-y-2">
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span class="font-semibold uppercase tracking-wider text-slate-300">Precision Timestamp Slider (0.01s)</span>
-              <span id="sliderPercentLabel" class="font-mono text-sky-400">0.0%</span>
-            </div>
-
-            <!-- Range Slider -->
-            <div class="relative pt-1 pb-1">
-              <input
-                type="range"
-                id="precisionSlider"
-                min="0"
-                max="100"
-                step="0.01"
-                value="0"
-                class="precision-slider"
-                aria-label="Precision timestamp selection slider"
-              />
-            </div>
-
-            <!-- Visual Timeline Marker Track -->
-            <div class="space-y-1">
-              <div
-                id="timelineMarkerTrack"
-                class="relative w-full h-5 bg-slate-950 border border-slate-700 rounded-md overflow-hidden"
-                title="Visual Timeline Track: Click any marker pin to jump directly to its timestamp"
-              >
-                <!-- Playhead indicator line -->
-                <div id="trackPlayhead" class="absolute top-0 bottom-0 w-0.5 bg-sky-400 z-10 pointer-events-none" style="left: 0%;"></div>
-                <!-- Dynamic markers injected here -->
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
-                <div class="flex items-center gap-3">
-                  <span class="inline-flex items-center gap-1">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Stressor Event
-                  </span>
-                  <span class="inline-flex items-center gap-1">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Preferred Support
-                  </span>
-                </div>
-                <span>Click any pin on track to jump</span>
-              </div>
-            </div>
-
-            <!-- Fine-Tune Step Controls -->
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onclick="stepTime(-1.0)"
-                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
-              >
-                -1.0s
-              </button>
-              <button
-                type="button"
-                onclick="stepTime(-0.1)"
-                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
-              >
-                -0.1s
-              </button>
-              <button
-                type="button"
-                id="playPauseBtn"
-                onclick="togglePlayPause()"
-                class="bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-300 text-xs font-semibold px-4 py-2 rounded-lg transition flex items-center gap-1.5 min-w-[100px] justify-center"
-              >
-                <span id="playPauseIcon">▶</span>
-                <span id="playPauseText">Play</span>
-              </button>
-              <button
-                type="button"
-                onclick="stepTime(0.1)"
-                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
-              >
-                +0.1s
-              </button>
-              <button
-                type="button"
-                onclick="stepTime(1.0)"
-                class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-mono font-semibold px-3 py-2 rounded-lg transition"
-              >
-                +1.0s
-              </button>
-            </div>
-          </div>
-
-          <!-- 3. EVENT TAGGING & PRIMARY ACTION BUTTONS -->
-          <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3.5 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">1. Negative Driving Event Type</span>
-              <div id="eventTypePills" class="flex flex-wrap gap-1.5">
-                <button type="button" data-event-type="Cut-in" class="event-pill active bg-amber-500 text-slate-950 font-semibold text-xs px-2.5 py-1.5 rounded-md transition">Cut-in</button>
-                <button type="button" data-event-type="Honking" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Honking</button>
-                <button type="button" data-event-type="Sudden Braking" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Sudden Braking</button>
-                <button type="button" data-event-type="Roadblock" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Roadblock</button>
-                <button type="button" data-event-type="Other" class="event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition">Other</button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onclick="markStressorEvent()"
-                class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm py-3 px-4 rounded-lg shadow transition flex items-center justify-center gap-2"
-              >
-                <span>⚡ Mark Stressor Event</span>
-                <kbd class="bg-slate-950/20 text-slate-950 px-1.5 py-0.5 rounded text-xs font-mono">E</kbd>
-              </button>
-
-              <button
-                type="button"
-                onclick="openSupportResponseCard()"
-                class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm py-3 px-4 rounded-lg shadow transition flex items-center justify-center gap-2"
-              >
-                <span>💬 Mark Preferred Support</span>
-                <kbd class="bg-slate-950/20 text-slate-950 px-1.5 py-0.5 rounded text-xs font-mono">Space</kbd>
-              </button>
-            </div>
-
-            <p class="text-[11px] text-slate-400 leading-relaxed">
-              Shortcuts: <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">E</kbd> logs a negative event.
-              <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">Space</kbd> pauses playback at the exact current/slider time and opens the structured interview card below.
-              <kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">←</kbd>/<kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-mono text-[10px]">→</kbd> scrubs &plusmn;0.1s.
-            </p>
-          </div>
-        </section>
-
-        <!-- INLINE STRUCTURED PARTICIPANT RESPONSE & INTERVIEW CARD -->
-        <section
-          id="responseCard"
-          class="bg-slate-800 border-2 border-emerald-500/60 rounded-xl p-4 sm:p-5 shadow-xl space-y-4 transition-all"
-        >
-          <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <h2 class="text-sm sm:text-base font-bold text-emerald-400">
-                Participant Response &amp; Interview Card
-              </h2>
-            </div>
-            <span class="text-xs text-slate-400">Phase 1 Follow-Up Guide</span>
-          </div>
-
-          <!-- Row 1: Event Timestamp, Event Type, Support Timestamp, Live Delay Δt -->
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div>
-              <label for="cardEventTime" class="block text-[11px] font-semibold text-slate-300 mb-1">Event Time (s)</label>
-              <input
-                type="number"
-                step="0.01"
-                id="cardEventTime"
-                value="0.00"
-                oninput="recalculateCardDelta()"
-                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-2.5 py-2 text-sm font-mono text-amber-400"
-              />
-            </div>
-
-            <div>
-              <label for="cardEventType" class="block text-[11px] font-semibold text-slate-300 mb-1">Event Type</label>
-              <select
-                id="cardEventType"
-                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-2.5 py-2 text-sm text-slate-100"
-              >
-                <option value="Cut-in">Cut-in</option>
-                <option value="Honking">Honking</option>
-                <option value="Sudden Braking">Sudden Braking</option>
-                <option value="Roadblock">Roadblock</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="cardSupportTime" class="block text-[11px] font-semibold text-slate-300 mb-1">Support Time (s)</label>
-              <input
-                type="number"
-                step="0.01"
-                id="cardSupportTime"
-                value="0.00"
-                oninput="recalculateCardDelta()"
-                class="w-full bg-slate-900 border border-slate-600 focus:border-emerald-400 outline-none rounded-lg px-2.5 py-2 text-sm font-mono text-emerald-400"
-              />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Delay &Delta;t (s)</label>
-              <div class="w-full bg-sky-500/15 border border-sky-500/40 rounded-lg px-2.5 py-2 text-sm font-mono font-bold text-sky-300 text-center">
-                <span id="cardDeltaDisplay">+0.00s</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2: Timing Reason / Justification -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label for="cardReason" class="block text-xs font-semibold text-slate-200 mb-1">
-              Timing Reason / Justification <span class="text-slate-400 font-normal">(Why did the participant choose this exact moment?)</span>
-            </label>
-            <textarea
-              id="cardReason"
-              rows="2"
-              placeholder="e.g., Needed a few seconds to stabilize steering and check mirrors after the cut-in before hearing the car speak..."
-              class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 outline-none rounded-lg p-2.5 text-sm text-slate-100 placeholder-slate-500"
-            ></textarea>
+            <label class="lbl" data-i18n="scenarioOrder"></label>
+            <select id="orderSelect" class="field"></select>
+            <p id="orderWarn" class="text-[11px] text-amber-300 mt-1 hidden" data-i18n="orderLocked"></p>
           </div>
+          <div><label class="lbl" data-i18n="eyeTracking"></label><input class="field" data-p="eye_tracking_file" /></div>
+          <div><label class="lbl" data-i18n="technicalIssues"></label><input class="field" data-p="technical_issues" /></div>
+        </div>
+        <div class="flex justify-end pt-2"><button type="button" class="btn btn-primary" onclick="goStep(1)"><span data-i18n="nextScenario1"></span> →</button></div>
+      </div>
 
-          <!-- Row 3: Primary Timing Cue -->
+      <!-- PANEL: RUN (one scenario) -->
+      <div id="panelRun" class="space-y-5 hidden">
+        <div class="card !py-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <label class="block text-xs font-semibold text-slate-200 mb-1.5">
-              Primary Timing Cue <span class="text-slate-400 font-normal">(What did they base their timing on?)</span>
+            <div id="runHeading" class="text-lg font-bold"></div>
+            <div id="runSubheading" class="text-xs text-slate-400"></div>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="runInvalid" class="w-4 h-4 accent-rose-500" />
+            <span data-i18n="markInvalid"></span>
+          </label>
+        </div>
+
+        <!-- Step A: recording + event onset -->
+        <div class="card space-y-3">
+          <h3 class="text-sm font-bold text-sky-300" data-i18n="stepA"></h3>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="btn btn-ghost cursor-pointer">
+              <span data-i18n="loadVideo"></span>
+              <input type="file" id="videoInput" accept="video/*" class="hidden" />
             </label>
-            <div id="cuePills" class="flex flex-wrap gap-2">
-              <button type="button" data-cue="Traffic / Road cleared" class="cue-pill active bg-sky-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition">
-                Traffic / Road cleared
-              </button>
-              <button type="button" data-cue="Own emotions / Calmed down" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
-                Own emotions / Calmed down
-              </button>
-              <button type="button" data-cue="Vehicle speed / Control regained" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
-                Vehicle speed / Control regained
-              </button>
-              <button type="button" data-cue="Other" class="cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition">
-                Other
-              </button>
+            <span id="videoFileLabel" class="text-xs text-slate-400"></span>
+          </div>
+          <div class="relative bg-black rounded-lg overflow-hidden border border-slate-700 aspect-video">
+            <video id="researcherVideo" class="w-full h-full object-contain" playsinline preload="metadata"></video>
+            <div id="videoPlaceholder" class="absolute inset-0 flex items-center justify-center text-sm text-slate-500 text-center p-4 pointer-events-none" data-i18n="noVideo"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span><span data-i18n="current"></span> <strong id="curTime" class="text-sky-400 font-mono text-sm">0.00s</strong> / <span id="durTime" class="font-mono">0.00s</span></span>
+              <span class="hidden sm:inline" data-i18n="researcherKeys"></span>
+            </div>
+            <input type="range" id="scrub" class="scrub" min="0" max="0" step="0.01" value="0" />
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" class="btn btn-ghost !py-1.5 font-mono !text-xs" onclick="step(-1)">−1s</button>
+              <button type="button" class="btn btn-ghost !py-1.5 font-mono !text-xs" onclick="step(-0.1)">−0.1s</button>
+              <button type="button" id="playBtn" class="btn btn-ghost !py-1.5 !text-xs min-w-[90px]" onclick="togglePlay()">▶</button>
+              <button type="button" class="btn btn-ghost !py-1.5 font-mono !text-xs" onclick="step(0.1)">+0.1s</button>
+              <button type="button" class="btn btn-ghost !py-1.5 font-mono !text-xs" onclick="step(1)">+1s</button>
             </div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
+            <div>
+              <label class="lbl" data-i18n="eventOnset"></label>
+              <input type="number" step="0.01" min="0" id="onsetInput" class="field font-mono !text-amber-300" />
+            </div>
+            <button type="button" class="btn btn-ghost" onclick="setOnsetFromVideo()"><span data-i18n="setOnsetNow"></span> <kbd>E</kbd></button>
+            <div class="text-xs text-slate-400 space-y-1">
+              <div id="onsetSourceLabel"></div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1">
+                <button type="button" id="restoreDefaultBtn" class="text-sky-400 hover:underline" onclick="restoreDefaultOnset()" data-i18n="restoreDefault"></button>
+                <button type="button" id="saveDefaultBtn" class="text-sky-400 hover:underline" onclick="saveDefaultOnset()" data-i18n="saveAsDefault"></button>
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <!-- Row 4: Earlier vs. Later Reflection & Emotional State -->
+        <!-- Step B: participant marking -->
+        <div class="card space-y-3">
+          <h3 class="text-sm font-bold text-emerald-300" data-i18n="stepB"></h3>
+          <p class="text-xs text-slate-400" data-i18n="stepBHint"></p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="startMarkBtn" class="btn btn-go" onclick="startMarking()" data-i18n="startMarking"></button>
+            <button type="button" id="redoMarkBtn" class="btn btn-ghost hidden" onclick="redoMarking()" data-i18n="redoMarking"></button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="q-box">
+              <div class="text-[11px] text-slate-400" data-i18n="markedTime"></div>
+              <div id="markedTimeDisplay" class="text-xl font-mono font-bold text-emerald-300">—</div>
+            </div>
+            <div class="q-box">
+              <div class="text-[11px] text-slate-400">Δt</div>
+              <div id="deltaDisplay" class="text-xl font-mono font-bold text-sky-300">—</div>
+            </div>
+            <div class="q-box">
+              <div class="text-[11px] text-slate-400" data-i18n="allMarks"></div>
+              <div id="marksList" class="text-sm font-mono text-slate-300">—</div>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" id="noMomentCheck" class="w-4 h-4 accent-amber-400" />
+            <span data-i18n="noMomentMarked"></span>
+          </label>
+        </div>
+
+        <!-- Step C: scenario interview -->
+        <div class="card space-y-4">
+          <h3 class="text-sm font-bold text-violet-300" data-i18n="stepC"></h3>
+          <div id="markedQuestions" class="space-y-4">
+            <div>
+              <div class="q-box"><div class="text-sm font-semibold">Q1 · <span data-q="q1" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q1" data-lang="en"></div></div>
+              <textarea rows="3" class="field" data-r="q1_why"></textarea>
+            </div>
+            <div>
+              <div class="q-box"><div class="text-sm font-semibold">Q2 · <span data-q="q2" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q2" data-lang="en"></div></div>
+              <textarea rows="3" class="field" data-r="q2_earlier_later"></textarea>
+            </div>
+          </div>
+          <div id="noMarkQuestion" class="hidden">
+            <div class="q-box"><div class="text-sm font-semibold"><span data-q="nomark" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="nomark" data-lang="en"></div></div>
+            <textarea rows="3" class="field" data-r="no_mark_why"></textarea>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="cardEarlierLater" class="block text-xs font-semibold text-slate-200 mb-1">
-                Earlier vs. Later Reflection
-              </label>
-              <select
-                id="cardEarlierLater"
-                class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-100"
-              >
-                <option value="Just right">Just right</option>
-                <option value="Slightly earlier would be worse">Slightly earlier would be worse</option>
-                <option value="Slightly later would be worse">Slightly later would be worse</option>
-                <option value="Unsure">Unsure</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-200 mb-1">
-                Emotional State After Event <span class="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <div id="emotionPills" class="flex flex-wrap gap-1.5">
-                <button type="button" data-emotion="Frustrated" class="emotion-pill active bg-rose-500/20 text-rose-300 border border-rose-500/50 font-semibold text-xs px-2.5 py-1.5 rounded-md transition">
-                  Frustrated
-                </button>
-                <button type="button" data-emotion="Tense/Startled" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
-                  Tense/Startled
-                </button>
-                <button type="button" data-emotion="Annoyed" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
-                  Annoyed
-                </button>
-                <button type="button" data-emotion="Neutral" class="emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition">
-                  Neutral
-                </button>
-              </div>
-            </div>
+            <div><label class="lbl" data-i18n="observations"></label><textarea rows="2" class="field" data-r="conductor_observations"></textarea></div>
+            <div><label class="lbl" data-i18n="notes"></label><textarea rows="2" class="field" data-r="notes"></textarea></div>
           </div>
+        </div>
 
-          <!-- Save Action Bar -->
-          <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-700/80">
-            <button
-              type="button"
-              onclick="resetResponseCard()"
-              class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition"
-            >
-              Clear Fields
-            </button>
-            <button
-              type="button"
-              onclick="saveMarkerEntry()"
-              class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow transition flex items-center gap-1.5"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              Save Marker Entry
-            </button>
-          </div>
-        </section>
+        <div class="flex justify-between">
+          <button type="button" class="btn btn-ghost" onclick="goStep(state.step - 1)">← <span data-i18n="back"></span></button>
+          <button type="button" id="runNextBtn" class="btn btn-primary" onclick="goStep(state.step + 1)"></button>
+        </div>
       </div>
 
-      <!-- RIGHT COLUMN (5 cols): Recorded Markers Table, Summary Metrics & Final Interview Notes -->
-      <div class="xl:col-span-5 space-y-5 flex flex-col">
-
-        <!-- 4. RECORDED MARKERS TABLE & SUMMARY METRICS -->
-        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg flex flex-col flex-1 min-h-[420px]">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-100">Recorded Timestamps &amp; Markers</h2>
-            <span id="countLabel" class="text-xs font-medium bg-slate-900 text-sky-400 border border-slate-700 px-2.5 py-1 rounded-full">
-              0 entries
-            </span>
-          </div>
-
-          <!-- Live Summary Metrics Bar -->
-          <div class="grid grid-cols-3 gap-2.5 mb-3">
-            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Stressor Events</div>
-              <div id="statStressors" class="text-lg font-bold text-amber-400 font-mono mt-0.5">0</div>
-            </div>
-            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Support Markers</div>
-              <div id="statSupports" class="text-lg font-bold text-emerald-400 font-mono mt-0.5">0</div>
-            </div>
-            <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg p-2.5 text-center">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Mean Delay &Delta;t</div>
-              <div id="statMeanDelta" class="text-lg font-bold text-sky-400 font-mono mt-0.5">—</div>
-            </div>
-          </div>
-
-          <!-- Table Wrapper -->
-          <div class="overflow-x-auto overflow-y-auto flex-1 border border-slate-700/80 rounded-lg bg-slate-900/50">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-700">
-                <tr>
-                  <th class="py-2.5 px-2.5">#</th>
-                  <th class="py-2.5 px-2.5">Type</th>
-                  <th class="py-2.5 px-2">Event</th>
-                  <th class="py-2.5 px-2">Support</th>
-                  <th class="py-2.5 px-2">Delay (&Delta;t)</th>
-                  <th class="py-2.5 px-2.5">Cue &amp; Reason</th>
-                  <th class="py-2.5 px-2 text-right">Del</th>
-                </tr>
-              </thead>
-              <tbody id="logTableBody" class="divide-y divide-slate-800">
-                <tr>
-                  <td colspan="7" class="py-10 px-4 text-center text-slate-500">
-                    No markers recorded yet. Press <strong class="text-amber-400">[E]</strong> to log a stressor or <strong class="text-emerald-400">[Space]</strong> to mark preferred support.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- 5. FINAL POST-SESSION INTERVIEW NOTES (Saved in JSON Export) -->
-        <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-lg">
-          <details open class="group">
-            <summary class="flex items-center justify-between cursor-pointer list-none font-bold text-sm text-sky-400">
-              <span class="flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                Final Post-Session Interview Notes
-              </span>
-              <span class="text-xs text-slate-400 font-normal group-open:rotate-180 transition-transform">▼</span>
-            </summary>
-
-            <div class="mt-3.5 space-y-3 pt-3 border-t border-slate-700/80">
-              <div>
-                <label for="noteIdealMoment" class="block text-xs font-semibold text-slate-300 mb-1">
-                  1. Ideal Moment Definition <span class="text-slate-400 font-normal">(How does the driver define the ideal moment?)</span>
-                </label>
-                <textarea
-                  id="noteIdealMoment"
-                  rows="2"
-                  placeholder="e.g., Right after hazard passes and heart rate starts settling..."
-                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
-                ></textarea>
-              </div>
-
-              <div>
-                <label for="noteEventDifferences" class="block text-xs font-semibold text-slate-300 mb-1">
-                  2. Differences Between Events <span class="text-slate-400 font-normal">(Did preferred timing differ across stressors? Why?)</span>
-                </label>
-                <textarea
-                  id="noteEventDifferences"
-                  rows="2"
-                  placeholder="e.g., Wanted faster reassurance after sudden braking than after honking..."
-                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
-                ></textarea>
-              </div>
-
-              <div>
-                <label for="noteDoNotSpeak" class="block text-xs font-semibold text-slate-300 mb-1">
-                  3. Moments NOT to Speak <span class="text-slate-400 font-normal">(When did they feel uncomfortable but wanted silence?)</span>
-                </label>
-                <textarea
-                  id="noteDoNotSpeak"
-                  rows="2"
-                  placeholder="e.g., While actively steering around an obstacle or checking blind spots..."
-                  class="w-full bg-slate-900 border border-slate-600 focus:border-sky-400 outline-none rounded-lg p-2 text-xs text-slate-100 placeholder-slate-500"
-                ></textarea>
-              </div>
-            </div>
-          </details>
-        </section>
-
+      <!-- PANEL: CLOSING INTERVIEW -->
+      <div id="panelClosing" class="card space-y-4 hidden">
+        <h2 class="text-base font-bold" data-i18n="closingTitle"></h2>
+        <div>
+          <div class="q-box"><div class="text-sm font-semibold">Q3 · <span data-q="q3" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q3" data-lang="en"></div></div>
+          <textarea rows="4" class="field" data-p="q3_timing_preference"></textarea>
+        </div>
+        <div>
+          <div class="q-box"><div class="text-sm font-semibold">Q4 · <span data-q="q4" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q4" data-lang="en"></div></div>
+          <textarea rows="4" class="field" data-p="q4_silent_moments"></textarea>
+        </div>
+        <div>
+          <div class="q-box"><div class="text-sm font-semibold">Q5 · <span data-q="q5" data-lang="zh"></span></div><div class="text-xs text-slate-400 mt-0.5" data-q="q5" data-lang="en"></div></div>
+          <textarea rows="3" class="field" data-p="q5_other"></textarea>
+        </div>
+        <div class="flex justify-between pt-2">
+          <button type="button" class="btn btn-ghost" onclick="goStep(3)">← <span data-i18n="back"></span></button>
+          <button type="button" class="btn btn-go" onclick="finishSession()" data-i18n="finishSession"></button>
+        </div>
       </div>
+
+      <!-- PANEL: DONE -->
+      <div id="panelDone" class="card space-y-4 hidden text-center">
+        <div class="text-4xl">✓</div>
+        <h2 class="text-lg font-bold" data-i18n="doneTitle"></h2>
+        <div id="doneSummary" class="text-sm text-slate-300 space-y-1"></div>
+        <p id="doneSync" class="text-sm"></p>
+        <div class="flex justify-center gap-2 pt-2">
+          <button type="button" class="btn btn-ghost" onclick="goStep(4)" data-i18n="backToInterview"></button>
+          <button type="button" class="btn btn-primary" onclick="closeParticipant()" data-i18n="nextParticipant"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PARTICIPANT MARKING OVERLAY (full screen, no numbers shown)            -->
+  <!-- ===================================================================== -->
+  <div id="markOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <div class="text-center pt-4 pb-2 px-4">
+      <div class="text-lg sm:text-xl font-semibold text-slate-100" data-q="instr" data-lang="zh"></div>
+      <div class="text-sm sm:text-base text-slate-400" data-q="instr" data-lang="en"></div>
     </div>
+    <div class="relative flex-1 min-h-0 flex items-center justify-center">
+      <video id="participantVideo" class="w-full h-full object-contain" playsinline></video>
+      <div id="overlayPrompt" class="absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-center px-6">
+        <div class="text-2xl sm:text-3xl font-bold text-white" data-q="ready" data-lang="zh"></div>
+        <div class="text-lg sm:text-xl text-slate-300 mt-1" data-q="ready" data-lang="en"></div>
+      </div>
+      <div id="markFlash" class="absolute top-6 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-full text-lg">✓ 已標記 · Marked</div>
+    </div>
+    <div class="text-center py-3 text-xs text-slate-600"><span data-i18n="overlayEsc"></span></div>
   </div>
 
   <script>
-    // =========================================================================
-    // STATE MANAGEMENT
-    // =========================================================================
-    const state = {
-      videoFileName: '',
-      duration: 0,
-      selectedEventType: 'Cut-in',
-      selectedCue: 'Traffic / Road cleared',
-      selectedEmotion: 'Frustrated',
-      lastStressor: null, // { id, eventTime, eventType }
-      entries: [] // Array of structured marker objects (both standalone stressor & paired support)
+  // ===========================================================================
+  // CONSTANTS
+  // ===========================================================================
+  const CFG = window.CARFORMER_CONFIG || {};
+  const sb = (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase)
+    ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+
+  // Fallback if the scenarios table cannot be read
+  const DEFAULT_SCENARIOS = [
+    { scenario: 'Blocked', scenario_number: 1, name_zh: '道路受阻', name_en: 'Blocked', default_onset_sec: null },
+    { scenario: 'Near miss', scenario_number: 2, name_zh: '險些碰撞', name_en: 'Near miss', default_onset_sec: null },
+    { scenario: 'Time pressure + detour', scenario_number: 3, name_zh: '時間壓力＋繞道', name_en: 'Time pressure + detour', default_onset_sec: null }
+  ];
+  // The 6 counterbalanced orders (Order sheet): P01 → 1-2-3, P02 → 1-3-2, … P07 → 1-2-3 again
+  const ORDERS = ['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'];
+
+  const PARTICIPANT_FIELDS = ['scenario_order', 'session_date', 'start_time', 'conductor', 'note_taker', 'consent_signed',
+    'recording_consent', 'practice_done', 'eye_tracking_file', 'technical_issues', 'q3_timing_preference',
+    'q4_silent_moments', 'q5_other', 'completed_at'];
+  const RUN_FIELDS = ['id', 'participant_id', 'scenario', 'run_number', 'recording_file', 'video_duration_sec', 'event_onset_sec',
+    'onset_source', 'marked_time_sec', 'no_moment_marked', 'q1_why', 'q2_earlier_later', 'no_mark_why',
+    'conductor_observations', 'notes', 'run_valid'];
+
+  // Interview questions – always shown in BOTH languages
+  const QUESTIONS = {
+    q1: { zh: '你為什麼選擇這個時刻？是什麼讓這個時刻合適？（例如：交通狀況、你的情緒狀態、車速）',
+          en: 'Why did you choose this specific moment? What made it appropriate? (e.g. traffic conditions, your emotional state, vehicle speed)' },
+    q2: { zh: '如果助理早一點或晚一點開口，你覺得會有什麼不同？',
+          en: 'How do you think it would have been different if the agent had spoken up a bit earlier or later?' },
+    nomark: { zh: '這個情境中你沒有標記任何時刻，可以說明原因嗎？',
+          en: "You didn't mark any moments here; could you explain why?" },
+    q3: { zh: '您會希望助理依情境不同而在不同時間說話嗎？為什麼？如果所有情境都用同一個時間點呢？',
+          en: 'Do you have a preference regarding when the agent should speak across these three different scenarios? Why is that? What if the same moment were used in all scenarios?' },
+    q4: { zh: '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？',
+          en: 'Are there any moments where, even though you feel uncomfortable, you would prefer the agent not to speak up? Why?' },
+    q5: { zh: '還有其他想分享的嗎？', en: 'Is there anything else you would like to share?' },
+    instr: { zh: '當你覺得 AI 助理應該開口跟你說話時，請按空白鍵。可以按不只一次。',
+             en: 'Press SPACE whenever you feel the AI assistant should speak to you. You can press more than once.' },
+    ready: { zh: '準備好了嗎？按空白鍵開始播放', en: 'Ready? Press SPACE to start the video' },
+    ended: { zh: '影片結束，謝謝你！', en: 'The video has ended. Thank you!' }
+  };
+
+  // UI strings (researcher-facing; switchable)
+  const I18N = {
+    zh: {
+      appSubtitle: '實驗頁 · 研究人員操作', signOut: '登出', signIn: '登入', password: '密碼',
+      loginTitle: '研究人員登入', loginHint: '帳號由研究團隊在 Supabase 後台建立。',
+      startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者用 P01–P24，試做用 P00。已存在的編號會載入之前的資料，可以接著做。',
+      recentTitle: '已建立的受測者', refresh: '重新整理', noRecent: '還沒有資料', completed: '已完成', inProgress: '進行中',
+      switchParticipant: '換受測者', order: '情境順序',
+      checkinTitle: '報到', sessionDate: '日期', startTime: '開始時間', consentSigned: '已簽同意書', recordingConsent: '同意錄影', practiceDone: '已完成練習駕駛',
+      scenarioOrder: '情境順序', orderLocked: '已有標記資料，改順序只會改顯示順序與 run 編號。', eyeTracking: '眼動檔案（如有）', technicalIssues: '技術問題',
+      nextScenario1: '開始情境 1',
+      stepCheckin: '報到', stepClosing: '結尾訪談', stepScenario: '情境',
+      statusTodo: '未開始', statusMarked: '已標記', statusNoMark: '未標記', statusInvalid: '無效', statusDone: '完成',
+      markInvalid: '此 run 無效（技術問題等）',
+      stepA: '1. 載入錄影、確認事件發生時間', loadVideo: '選擇錄影檔', noVideo: '請先選擇這個情境的駕駛錄影（影片只在這台電腦播放，不會上傳）',
+      reloadVideo: '上次的檔案：{f}（重新整理後需要再選一次）',
+      current: '目前', researcherKeys: '快捷鍵：E 設為事件時間 · ←/→ ±0.1s · K 播放/暫停',
+      eventOnset: '事件發生時間 Event onset (s)', setOnsetNow: '設為目前時間', restoreDefault: '還原預設值', saveAsDefault: '存為此情境的預設值',
+      onsetPreset: '來源：預設值', onsetManual: '來源：手動修正', onsetNone: '此情境尚未設定預設值，請在影片上找出事件時間', onsetDefaultIs: '預設值 {v}s',
+      stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會切成全螢幕，只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記。研究人員按 Esc 可提前結束。',
+      startMarking: '開始受測者標記（全螢幕）', redoMarking: '重新標記', markedTime: 'Marked time（第一次標記）', allMarks: '全部標記',
+      noMomentMarked: '受測者沒有標記任何時刻（No moment marked）',
+      stepC: '3. 情境訪談', observations: 'Conductor observations', notes: 'Notes',
+      back: '上一步', nextScenario: '下一個情境', toClosing: '前往結尾訪談',
+      closingTitle: '結尾訪談', finishSession: '完成 Session',
+      doneTitle: 'Session 完成', backToInterview: '回到結尾訪談', nextParticipant: '下一位受測者',
+      overlayEsc: '研究人員：按 Esc 結束',
+      syncOffline: '未連線', syncSignedOut: '未登入', syncIdle: '已連線', syncing: '同步中…', syncFailed: '同步失敗（{n} 筆待同步）', syncPending: '{n} 筆待同步', syncSaved: '已全部存到雲端 {t}',
+      redoConfirm: '確定要清除這個情境的所有標記並重新開始嗎？', exitConfirm: '要結束受測者標記嗎？已標記的時間會保留。',
+      needVideo: '請先選擇錄影檔。', needOnset: '尚未設定事件發生時間，仍要開始嗎？', defaultSaved: '已存為 {s} 的預設事件時間：{v}s',
+      opened: '已開啟 {p}', created: '已建立新受測者 {p}', loadFailed: '載入失敗：{e}', pendingClose: '還有 {n} 筆資料沒有上傳到雲端，資料會保留在這台電腦，下次開啟時補傳。仍要離開嗎？',
+      finishNotAll: '還有情境沒有完成標記，仍要完成 Session 嗎？', savedLocal: '資料已存在這台電腦，等網路恢復會自動上傳。',
+      doneSynced: '✓ 所有資料都已存到雲端。', doneNotSynced: '⚠ 還有 {n} 筆資料等待上傳，請先不要關閉這個頁面。'
+    },
+    en: {
+      appSubtitle: 'Experiment · operated by researchers', signOut: 'Sign out', signIn: 'Sign in', password: 'Password',
+      loginTitle: 'Researcher sign-in', loginHint: 'Accounts are created by the study team in the Supabase dashboard.',
+      startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Use P01–P24 for participants and P00 for pilots. An existing ID loads its saved data so you can continue.',
+      recentTitle: 'Participants so far', refresh: 'Refresh', noRecent: 'No data yet', completed: 'Completed', inProgress: 'In progress',
+      switchParticipant: 'Switch participant', order: 'Order',
+      checkinTitle: 'Check-in', sessionDate: 'Date', startTime: 'Start time', consentSigned: 'Consent signed', recordingConsent: 'Recording consent', practiceDone: 'Practice drive done',
+      scenarioOrder: 'Scenario order', orderLocked: 'Marks already exist; changing the order only changes display order and run numbers.', eyeTracking: 'Eye-tracking file (if any)', technicalIssues: 'Technical issues',
+      nextScenario1: 'Start scenario 1',
+      stepCheckin: 'Check-in', stepClosing: 'Closing interview', stepScenario: 'Scenario',
+      statusTodo: 'Not started', statusMarked: 'Marked', statusNoMark: 'No mark', statusInvalid: 'Invalid', statusDone: 'Done',
+      markInvalid: 'Run invalid (technical issue etc.)',
+      stepA: '1. Load recording & confirm event onset', loadVideo: 'Choose recording', noVideo: 'Choose this scenario’s driving recording first (it plays on this computer only and is never uploaded)',
+      reloadVideo: 'Last file: {f} (choose it again after a page reload)',
+      current: 'Current', researcherKeys: 'Keys: E set onset · ←/→ ±0.1s · K play/pause',
+      eventOnset: 'Event onset (s)', setOnsetNow: 'Set to current time', restoreDefault: 'Restore default', saveAsDefault: 'Save as scenario default',
+      onsetPreset: 'Source: default', onsetManual: 'Source: manually corrected', onsetNone: 'No default set for this scenario yet — find the event in the video', onsetDefaultIs: 'Default {v}s',
+      stepB: '2. Participant marking', stepBHint: 'The screen switches to full screen showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark. Researchers press Esc to stop early.',
+      startMarking: 'Start participant marking (full screen)', redoMarking: 'Redo marking', markedTime: 'Marked time (first mark)', allMarks: 'All marks',
+      noMomentMarked: 'Participant marked no moment',
+      stepC: '3. Scenario interview', observations: 'Conductor observations', notes: 'Notes',
+      back: 'Back', nextScenario: 'Next scenario', toClosing: 'Go to closing interview',
+      closingTitle: 'Closing interview', finishSession: 'Finish session',
+      doneTitle: 'Session complete', backToInterview: 'Back to interview', nextParticipant: 'Next participant',
+      overlayEsc: 'Researcher: press Esc to stop',
+      syncOffline: 'Offline', syncSignedOut: 'Signed out', syncIdle: 'Connected', syncing: 'Syncing…', syncFailed: 'Sync failed ({n} pending)', syncPending: '{n} pending', syncSaved: 'All saved to cloud {t}',
+      redoConfirm: 'Clear all marks for this scenario and start again?', exitConfirm: 'Stop participant marking? Marks so far are kept.',
+      needVideo: 'Choose a recording first.', needOnset: 'Event onset is not set yet. Start anyway?', defaultSaved: 'Saved as default onset for {s}: {v}s',
+      opened: 'Opened {p}', created: 'Created new participant {p}', loadFailed: 'Could not load: {e}', pendingClose: '{n} change(s) are not in the cloud yet. They stay on this computer and upload next time. Leave anyway?',
+      finishNotAll: 'Some scenarios are not marked yet. Finish the session anyway?', savedLocal: 'Saved on this computer; it uploads automatically when the network is back.',
+      doneSynced: '✓ Everything is saved to the cloud.', doneNotSynced: '⚠ {n} change(s) still uploading — keep this page open.'
+    }
+  };
+
+  // ===========================================================================
+  // STATE
+  // ===========================================================================
+  let lang = localStorage.getItem('carformer:lang') || 'zh';
+  let user = null;
+  let scenarios = DEFAULT_SCENARIOS.slice();
+  const videoUrls = {};      // scenario → object URL (memory only)
+
+  const state = {
+    pid: null,
+    step: 0,                 // 0 check-in · 1..3 scenarios in order · 4 closing · 5 done
+    participant: null,
+    runs: {},                // scenario → run row
+    marks: {},               // scenario → [{id, run_id, time_sec, created_at}]
+    pending: { participant: false, runs: new Set(), marks: new Set(), delMarks: [] },
+    syncing: false, resync: false, lastError: null, lastSyncedAt: null
+  };
+
+  // ===========================================================================
+  // HELPERS
+  // ===========================================================================
+  const $ = (id) => document.getElementById(id);
+  const t = (key, vars = {}) => (I18N[lang][key] || I18N.zh[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const fmt = (v) => (v === null || v === undefined || isNaN(v)) ? '—' : `${Number(v).toFixed(2)}s`;
+  const signed = (v) => (v === null || v === undefined || isNaN(v)) ? '—' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}s`;
+  const round2 = (v) => Math.round(v * 100) / 100;
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function newUuid() {
+    if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
+  function showToast(message, type = 'info') {
+    const colors = { info: 'border-sky-400 text-slate-100', success: 'border-emerald-400 text-emerald-300', warning: 'border-amber-400 text-amber-300', error: 'border-rose-500 text-rose-300' };
+    const el = document.createElement('div');
+    el.className = `bg-slate-800 ${colors[type] || colors.info} border-l-4 px-4 py-3 rounded-lg shadow-xl text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 pointer-events-auto`;
+    el.textContent = message;
+    $('toastContainer').appendChild(el);
+    requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+    setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 3500);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function nowTimeStr() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function defaultOrderFor(pid) {
+    const m = /^P(\d+)$/i.exec(pid || '');
+    const n = m ? parseInt(m[1], 10) : 0;
+    return n >= 1 ? ORDERS[(n - 1) % 6] : ORDERS[0];
+  }
+
+  function scenarioByNumber(n) { return scenarios.find((s) => s.scenario_number === n); }
+  function scenarioInfo(name) { return scenarios.find((s) => s.scenario === name); }
+  function orderedScenarios() {
+    const order = (state.participant && state.participant.scenario_order) || ORDERS[0];
+    return order.split('-').map((n) => scenarioByNumber(Number(n))).filter(Boolean);
+  }
+  function scenarioName(s) {
+    return lang === 'zh' ? `${s.name_zh} · ${s.name_en}` : s.name_en;
+  }
+  function currentScenario() {
+    return (state.step >= 1 && state.step <= 3) ? orderedScenarios()[state.step - 1] : null;
+  }
+  function currentRun() {
+    const s = currentScenario();
+    return s ? state.runs[s.scenario] : null;
+  }
+
+  // ===========================================================================
+  // I18N
+  // ===========================================================================
+  function applyI18n() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-q]').forEach((el) => { el.textContent = QUESTIONS[el.dataset.q][el.dataset.lang]; });
+    $('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
+    if (state.pid) { renderSession(); }
+    updateSyncUI();
+  }
+  function toggleLang() {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('carformer:lang', lang);
+    applyI18n();
+  }
+
+  // ===========================================================================
+  // SCREENS
+  // ===========================================================================
+  function showScreen(name) {
+    ['screenLogin', 'screenStart', 'screenSession'].forEach((id) => $(id).classList.toggle('hidden', id !== name));
+  }
+
+  // ===========================================================================
+  // AUTH
+  // ===========================================================================
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginSubmit').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPassword').value });
+    $('loginSubmit').disabled = false;
+    if (error) { $('loginError').textContent = error.message; $('loginError').classList.remove('hidden'); return; }
+    $('loginPassword').value = '';
+    $('loginError').classList.add('hidden');
+  });
+
+  async function signOut() {
+    if (state.pid && !(await closeParticipant())) return;
+    await sb.auth.signOut();
+  }
+
+  async function onAuth(newUser) {
+    const wasSignedIn = Boolean(user);
+    user = newUser;
+    $('userLabel').textContent = user ? user.email : '';
+    $('userLabel').classList.toggle('hidden', !user);
+    $('signOutBtn').classList.toggle('hidden', !user);
+    if (!user) { showScreen('screenLogin'); updateSyncUI(); return; }
+    if (!wasSignedIn) {
+      await loadScenarios();
+      if (!state.pid) { showScreen('screenStart'); loadRecent(); }
+    }
+    if (state.pid) syncNow();
+    updateSyncUI();
+  }
+
+  async function loadScenarios() {
+    const { data, error } = await sb.from('scenarios').select('*').order('scenario_number');
+    if (!error && data && data.length) {
+      scenarios = data.map((s) => ({ ...s, default_onset_sec: s.default_onset_sec === null ? null : Number(s.default_onset_sec) }));
+    }
+  }
+
+  async function loadRecent() {
+    const box = $('recentList');
+    const { data, error } = await sb.from('participants').select('participant_id, completed_at').order('participant_id');
+    if (error) { box.textContent = error.message; return; }
+    if (!data.length) { box.innerHTML = `<span class="text-slate-500">${escapeHtml(t('noRecent'))}</span>`; return; }
+    box.innerHTML = '';
+    data.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `px-2.5 py-1 rounded-md border ${p.completed_at ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' : 'border-amber-500/40 text-amber-300 bg-amber-500/10'}`;
+      b.textContent = `${p.participant_id} · ${p.completed_at ? t('completed') : t('inProgress')}`;
+      b.onclick = () => openParticipant(p.participant_id);
+      box.appendChild(b);
+    });
+  }
+
+  // ===========================================================================
+  // OPEN / CLOSE PARTICIPANT
+  // ===========================================================================
+  $('startForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pid = $('pidInput').value.trim().toUpperCase();
+    if (pid) openParticipant(pid);
+  });
+
+  function backupKey(pid) { return `carformer2:${pid}`; }
+
+  function persistLocal() {
+    if (!state.pid) return;
+    try {
+      localStorage.setItem(backupKey(state.pid), JSON.stringify({
+        participant: state.participant, runs: state.runs, marks: state.marks,
+        pending: { participant: state.pending.participant, runs: [...state.pending.runs], marks: [...state.pending.marks], delMarks: state.pending.delMarks },
+        step: state.step
+      }));
+    } catch (err) { console.warn('local backup failed', err); }
+  }
+
+  function pendingCount() {
+    return (state.pending.participant ? 1 : 0) + state.pending.runs.size + state.pending.marks.size + state.pending.delMarks.length;
+  }
+
+  function newRun(pid, s, runNumber) {
+    const hasDefault = s.default_onset_sec !== null && s.default_onset_sec !== undefined;
+    return {
+      id: newUuid(), participant_id: pid, scenario: s.scenario, run_number: runNumber,
+      recording_file: null, video_duration_sec: null,
+      event_onset_sec: hasDefault ? s.default_onset_sec : null, onset_source: hasDefault ? 'preset' : null,
+      marked_time_sec: null, no_moment_marked: false, q1_why: '', q2_earlier_later: '', no_mark_why: '',
+      conductor_observations: '', notes: '', run_valid: true
     };
+  }
 
-    // =========================================================================
-    // DOM ELEMENT REFERENCES
-    // =========================================================================
-    const video = document.getElementById('videoPlayer');
-    const videoInput = document.getElementById('videoInput');
-    const videoFileNameEl = document.getElementById('videoFileName');
-    const videoPlaceholder = document.getElementById('videoPlaceholder');
-
-    const precisionSlider = document.getElementById('precisionSlider');
-    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
-    const durationDisplay = document.getElementById('durationDisplay');
-    const sliderPercentLabel = document.getElementById('sliderPercentLabel');
-    const trackPlayhead = document.getElementById('trackPlayhead');
-    const timelineMarkerTrack = document.getElementById('timelineMarkerTrack');
-    const lastEventDisplay = document.getElementById('lastEventDisplay');
-
-    const playPauseIcon = document.getElementById('playPauseIcon');
-    const playPauseText = document.getElementById('playPauseText');
-
-    // Response Card Inputs
-    const cardEventTime = document.getElementById('cardEventTime');
-    const cardEventType = document.getElementById('cardEventType');
-    const cardSupportTime = document.getElementById('cardSupportTime');
-    const cardDeltaDisplay = document.getElementById('cardDeltaDisplay');
-    const cardReason = document.getElementById('cardReason');
-    const cardEarlierLater = document.getElementById('cardEarlierLater');
-
-    // Table & Stats
-    const logTableBody = document.getElementById('logTableBody');
-    const countLabel = document.getElementById('countLabel');
-    const statStressors = document.getElementById('statStressors');
-    const statSupports = document.getElementById('statSupports');
-    const statMeanDelta = document.getElementById('statMeanDelta');
-
-    // =========================================================================
-    // TOAST NOTIFICATION HELPER (Non-blocking replacement for alert())
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const colors = {
-        info: 'bg-slate-800 border-sky-400 text-slate-100',
-        success: 'bg-slate-800 border-emerald-400 text-emerald-300',
-        warning: 'bg-slate-800 border-amber-400 text-amber-300',
-        error: 'bg-slate-800 border-rose-500 text-rose-300'
-      };
-      toast.className = `${colors[type] || colors.info} border-l-4 px-4 py-3 rounded-lg shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    // =========================================================================
-    // VIDEO LOADING & SLIDER SYNCHRONIZATION
-    // =========================================================================
-    videoInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      state.videoFileName = file.name;
-      videoFileNameEl.textContent = file.name;
-      videoFileNameEl.title = file.name;
-      videoPlaceholder.classList.add('hidden');
-
-      const objectUrl = URL.createObjectURL(file);
-      video.src = objectUrl;
-      video.load();
-      showToast(`Loaded video: ${file.name}`, 'success');
-    });
-
-    video.addEventListener('loadedmetadata', () => {
-      state.duration = video.duration || 0;
-      precisionSlider.max = state.duration.toFixed(2);
-      precisionSlider.value = 0;
-      durationDisplay.textContent = `${state.duration.toFixed(2)}s`;
-      updateTimeUI(0);
-      renderTimelineTrack();
-      if (cloud.sessionId) {
-        cloud.metaDirty = true;
-        syncNow();
+  async function openParticipant(pid) {
+    try {
+      const backup = JSON.parse(localStorage.getItem(backupKey(pid)) || 'null');
+      const { data: p, error: e1 } = await sb.from('participants').select('*').eq('participant_id', pid).maybeSingle();
+      if (e1) throw e1;
+      const { data: runs, error: e2 } = await sb.from('runs').select('*').eq('participant_id', pid);
+      if (e2) throw e2;
+      const runIds = runs.map((r) => r.id);
+      let marks = [];
+      if (runIds.length) {
+        const { data: m, error: e3 } = await sb.from('marks').select('*').in('run_id', runIds).order('time_sec');
+        if (e3) throw e3;
+        marks = m;
       }
-    });
 
-    video.addEventListener('timeupdate', () => {
-      // Only update slider from video if user is not actively dragging the slider
-      if (!precisionSlider.matches(':active')) {
-        precisionSlider.value = video.currentTime.toFixed(2);
-      }
-      updateTimeUI(video.currentTime);
-    });
+      state.pid = pid;
+      state.pending = { participant: false, runs: new Set(), marks: new Set(), delMarks: [] };
+      state.lastError = null;
 
-    video.addEventListener('play', () => {
-      playPauseIcon.textContent = '⏸';
-      playPauseText.textContent = 'Pause';
-    });
-
-    video.addEventListener('pause', () => {
-      playPauseIcon.textContent = '▶';
-      playPauseText.textContent = 'Play';
-    });
-
-    // Precision Slider scrubbing
-    precisionSlider.addEventListener('input', (e) => {
-      const targetTime = parseFloat(e.target.value) || 0;
-      if (video.src) {
-        video.currentTime = targetTime;
-      }
-      updateTimeUI(targetTime);
-    });
-
-    function updateTimeUI(timeSec) {
-      const t = Math.max(0, Number(timeSec) || 0);
-      currentTimeDisplay.textContent = `${t.toFixed(2)}s`;
-      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
-      const pct = dur > 0 ? Math.min(100, Math.max(0, (t / dur) * 100)) : 0;
-      sliderPercentLabel.textContent = `${pct.toFixed(1)}%`;
-      trackPlayhead.style.left = `${pct}%`;
-    }
-
-    function getActiveTimestamp() {
-      if (video.src && !isNaN(video.currentTime)) {
-        return Number(video.currentTime.toFixed(2));
-      }
-      return Number(parseFloat(precisionSlider.value || 0).toFixed(2));
-    }
-
-    function seekToTimestamp(targetSec) {
-      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
-      const clamped = Math.min(dur, Math.max(0, Number(targetSec) || 0));
-      precisionSlider.value = clamped.toFixed(2);
-      if (video.src) {
-        video.currentTime = clamped;
-      }
-      updateTimeUI(clamped);
-    }
-
-    function stepTime(deltaSec) {
-      const current = getActiveTimestamp();
-      seekToTimestamp(current + deltaSec);
-    }
-
-    function togglePlayPause() {
-      if (!video.src) {
-        showToast('Please load a driving video first.', 'warning');
-        return;
-      }
-      if (video.paused) {
-        video.play();
+      if (p) {
+        state.participant = { participant_id: pid };
+        PARTICIPANT_FIELDS.forEach((f) => { state.participant[f] = p[f]; });
+        if (state.participant.start_time) state.participant.start_time = String(state.participant.start_time).slice(0, 5);
       } else {
-        video.pause();
-      }
-    }
-
-    // =========================================================================
-    // PILL SELECTORS (Event Type, Timing Cue, Emotional State)
-    // =========================================================================
-    document.querySelectorAll('#eventTypePills .event-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#eventTypePills .event-pill').forEach((b) => {
-          b.className = 'event-pill bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-2.5 py-1.5 rounded-md transition';
-        });
-        btn.className = 'event-pill active bg-amber-500 text-slate-950 font-semibold text-xs px-2.5 py-1.5 rounded-md transition';
-        state.selectedEventType = btn.dataset.eventType;
-        cardEventType.value = state.selectedEventType;
-      });
-    });
-
-    document.querySelectorAll('#cuePills .cue-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#cuePills .cue-pill').forEach((b) => {
-          b.className = 'cue-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium text-xs px-3 py-1.5 rounded-lg transition';
-        });
-        btn.className = 'cue-pill active bg-sky-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition';
-        state.selectedCue = btn.dataset.cue;
-      });
-    });
-
-    document.querySelectorAll('#emotionPills .emotion-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#emotionPills .emotion-pill').forEach((b) => {
-          b.className = 'emotion-pill bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs px-2.5 py-1.5 rounded-md transition';
-        });
-        btn.className = 'emotion-pill active bg-rose-500/20 text-rose-300 border border-rose-500/50 font-semibold text-xs px-2.5 py-1.5 rounded-md transition';
-        state.selectedEmotion = btn.dataset.emotion;
-      });
-    });
-
-    // =========================================================================
-    // MARKING STRESSOR EVENTS & PREFERRED SUPPORT MOMENTS
-    // =========================================================================
-    function markStressorEvent() {
-      if (!requireActiveSession()) return;
-      const t = getActiveTimestamp();
-      const eventType = state.selectedEventType;
-
-      const entry = {
-        id: newUuid(),
-        createdAt: new Date().toISOString(),
-        synced: false,
-        markerCategory: 'STRESSOR',
-        eventType: eventType,
-        eventTimeSec: t,
-        supportTimeSec: null,
-        delayDeltaSec: null,
-        timingCue: null,
-        earlierVsLater: null,
-        emotionalState: null,
-        reason: ''
-      };
-
-      state.entries.push(entry);
-      state.lastStressor = { eventTime: t, eventType: eventType };
-
-      lastEventDisplay.textContent = `${eventType} @ ${t.toFixed(2)}s`;
-      cardEventTime.value = t.toFixed(2);
-      cardEventType.value = eventType;
-      recalculateCardDelta();
-
-      renderAll();
-      syncNow();
-      showToast(`Stressor logged: ${eventType} at ${t.toFixed(2)}s`, 'warning');
-    }
-
-    function openSupportResponseCard() {
-      if (video.src && !video.paused) {
-        video.pause();
-      }
-      const supportT = getActiveTimestamp();
-      const eventT = state.lastStressor ? state.lastStressor.eventTime : 0;
-      const eventType = state.lastStressor ? state.lastStressor.eventType : state.selectedEventType;
-
-      cardEventTime.value = Number(eventT).toFixed(2);
-      cardEventType.value = eventType;
-      cardSupportTime.value = Number(supportT).toFixed(2);
-      recalculateCardDelta();
-
-      // Highlight & focus the inline card
-      const card = document.getElementById('responseCard');
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      cardReason.focus();
-      showToast(`Paused at ${supportT.toFixed(2)}s — complete participant response below.`, 'info');
-    }
-
-    function recalculateCardDelta() {
-      const ev = parseFloat(cardEventTime.value) || 0;
-      const sup = parseFloat(cardSupportTime.value) || 0;
-      const delta = sup - ev;
-      const sign = delta >= 0 ? '+' : '';
-      cardDeltaDisplay.textContent = `${sign}${delta.toFixed(2)}s`;
-    }
-
-    function saveMarkerEntry() {
-      if (!requireActiveSession()) return;
-      const ev = Number((parseFloat(cardEventTime.value) || 0).toFixed(2));
-      const sup = Number((parseFloat(cardSupportTime.value) || 0).toFixed(2));
-      const delta = Number((sup - ev).toFixed(2));
-      const eventType = cardEventType.value || state.selectedEventType;
-      const reasonText = cardReason.value.trim() || 'No reason noted';
-
-      const entry = {
-        id: newUuid(),
-        createdAt: new Date().toISOString(),
-        synced: false,
-        markerCategory: 'SUPPORT_PAIR',
-        eventType: eventType,
-        eventTimeSec: ev,
-        supportTimeSec: sup,
-        delayDeltaSec: delta,
-        timingCue: state.selectedCue,
-        earlierVsLater: cardEarlierLater.value,
-        emotionalState: state.selectedEmotion,
-        reason: reasonText
-      };
-
-      state.entries.push(entry);
-      renderAll();
-      syncNow();
-      resetResponseCard();
-      showToast(`Saved Support Marker (Δt = ${delta >= 0 ? '+' : ''}${delta.toFixed(2)}s)`, 'success');
-    }
-
-    function resetResponseCard() {
-      cardReason.value = '';
-      cardEarlierLater.value = 'Just right';
-    }
-
-    function deleteEntry(index) {
-      const [removed] = state.entries.splice(index, 1);
-      if (removed && removed.synced) {
-        cloud.pendingDeletes.push(removed.id);
-      }
-      renderAll();
-      syncNow();
-      showToast('Marker removed.', 'info');
-    }
-
-    // =========================================================================
-    // RENDERING: TIMELINE TRACK, TABLE, & SUMMARY STATS
-    // =========================================================================
-    function renderAll() {
-      renderTimelineTrack();
-      renderTable();
-      renderStats();
-    }
-
-    function renderTimelineTrack() {
-      // Remove existing pins while keeping the playhead
-      timelineMarkerTrack.querySelectorAll('.timeline-pin').forEach((el) => el.remove());
-
-      const dur = state.duration || parseFloat(precisionSlider.max) || 100;
-      if (dur <= 0) return;
-
-      state.entries.forEach((item) => {
-        // 1. Stressor pin (amber)
-        if (item.eventTimeSec !== null && item.eventTimeSec !== undefined) {
-          const pct = Math.min(100, Math.max(0, (item.eventTimeSec / dur) * 100));
-          const pin = document.createElement('button');
-          pin.type = 'button';
-          pin.className = 'timeline-pin absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-sm bg-amber-400 hover:bg-amber-300 border border-slate-950 z-20 cursor-pointer transition-transform hover:scale-125';
-          pin.style.left = `${pct}%`;
-          pin.title = `Stressor (${item.eventType}) @ ${item.eventTimeSec.toFixed(2)}s — Click to jump`;
-          pin.onclick = (e) => {
-            e.stopPropagation();
-            seekToTimestamp(item.eventTimeSec);
-          };
-          timelineMarkerTrack.appendChild(pin);
-        }
-
-        // 2. Support pin (emerald)
-        if (item.supportTimeSec !== null && item.supportTimeSec !== undefined) {
-          const pct = Math.min(100, Math.max(0, (item.supportTimeSec / dur) * 100));
-          const pin = document.createElement('button');
-          pin.type = 'button';
-          pin.className = 'timeline-pin absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-sm bg-emerald-400 hover:bg-emerald-300 border border-slate-950 z-20 cursor-pointer transition-transform hover:scale-125';
-          pin.style.left = `${pct}%`;
-          pin.title = `Preferred Support (${item.eventType}) @ ${item.supportTimeSec.toFixed(2)}s (Δt ${item.delayDeltaSec >= 0 ? '+' : ''}${item.delayDeltaSec.toFixed(2)}s) — Click to jump`;
-          pin.onclick = (e) => {
-            e.stopPropagation();
-            seekToTimestamp(item.supportTimeSec);
-          };
-          timelineMarkerTrack.appendChild(pin);
-        }
-      });
-    }
-
-    function renderTable() {
-      countLabel.textContent = `${state.entries.length} ${state.entries.length === 1 ? 'entry' : 'entries'}`;
-
-      if (state.entries.length === 0) {
-        logTableBody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-10 px-4 text-center text-slate-500">
-              No markers recorded yet. Press <strong class="text-amber-400">[E]</strong> to log a stressor or <strong class="text-emerald-400">[Space]</strong> to mark preferred support.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      logTableBody.innerHTML = '';
-      state.entries.forEach((item, idx) => {
-        const isPair = item.markerCategory === 'SUPPORT_PAIR';
-        const seekTarget = isPair ? item.supportTimeSec : item.eventTimeSec;
-        const deltaBadge = isPair
-          ? `<span class="inline-block bg-sky-500/20 text-sky-300 border border-sky-500/40 px-1.5 py-0.5 rounded font-mono font-bold">${item.delayDeltaSec >= 0 ? '+' : ''}${item.delayDeltaSec.toFixed(2)}s</span>`
-          : `<span class="text-slate-500">—</span>`;
-
-        const supportCol = isPair
-          ? `<span class="font-mono text-emerald-400 font-semibold">${item.supportTimeSec.toFixed(2)}s</span>`
-          : `<span class="text-slate-500 text-[11px]">Stressor only</span>`;
-
-        const cueAndReason = isPair
-          ? `<div class="font-medium text-slate-200">${escapeHtml(item.timingCue)}</div>
-             <div class="text-slate-400 text-[11px] line-clamp-2" title="${escapeHtml(item.reason)}">${escapeHtml(item.reason)}</div>`
-          : `<span class="text-amber-400/80 text-[11px] italic">Logged stressor event</span>`;
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-800/80 cursor-pointer transition';
-        tr.title = `Click row to seek video to ${seekTarget.toFixed(2)}s`;
-        tr.onclick = () => seekToTimestamp(seekTarget);
-
-        tr.innerHTML = `
-          <td class="py-2.5 px-2.5 font-mono text-slate-400">${idx + 1}</td>
-          <td class="py-2.5 px-2.5 font-semibold text-slate-200 whitespace-nowrap">${escapeHtml(item.eventType)}</td>
-          <td class="py-2.5 px-2 font-mono text-amber-400">${item.eventTimeSec.toFixed(2)}s</td>
-          <td class="py-2.5 px-2">${supportCol}</td>
-          <td class="py-2.5 px-2">${deltaBadge}</td>
-          <td class="py-2.5 px-2.5 max-w-[190px]">${cueAndReason}</td>
-          <td class="py-2.5 px-2 text-right">
-            <button
-              type="button"
-              onclick="event.stopPropagation(); deleteEntry(${idx});"
-              class="bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 px-2 py-1 rounded text-[11px] font-bold transition"
-              title="Delete entry"
-            >
-              X
-            </button>
-          </td>
-        `;
-        logTableBody.appendChild(tr);
-      });
-    }
-
-    function renderStats() {
-      const standaloneStressors = state.entries.filter((e) => e.markerCategory === 'STRESSOR').length;
-      const supportPairs = state.entries.filter((e) => e.markerCategory === 'SUPPORT_PAIR');
-      const totalStressors = standaloneStressors + supportPairs.length;
-
-      statStressors.textContent = totalStressors;
-      statSupports.textContent = supportPairs.length;
-
-      if (supportPairs.length > 0) {
-        const sum = supportPairs.reduce((acc, cur) => acc + cur.delayDeltaSec, 0);
-        const mean = sum / supportPairs.length;
-        statMeanDelta.textContent = `${mean >= 0 ? '+' : ''}${mean.toFixed(2)}s`;
-      } else {
-        statMeanDelta.textContent = '—';
-      }
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // =========================================================================
-    // SUMMARY STATISTICS COMPUTATION (Mean & SD per event type for Phase 2)
-    // =========================================================================
-    function computeSummaryStats() {
-      const supportPairs = state.entries.filter((e) => e.markerCategory === 'SUPPORT_PAIR');
-      const byEventType = {};
-
-      supportPairs.forEach((item) => {
-        if (!byEventType[item.eventType]) {
-          byEventType[item.eventType] = [];
-        }
-        byEventType[item.eventType].push(item.delayDeltaSec);
-      });
-
-      const statsPerEvent = {};
-      Object.keys(byEventType).forEach((type) => {
-        const vals = byEventType[type];
-        const n = vals.length;
-        const mean = vals.reduce((a, b) => a + b, 0) / n;
-        const variance = n > 1
-          ? vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (n - 1)
-          : 0;
-        const sd = Math.sqrt(variance);
-        statsPerEvent[type] = {
-          count: n,
-          mean_delay_sec: Number(mean.toFixed(3)),
-          sd_delay_sec: Number(sd.toFixed(3)),
-          delays_sec: vals
+        state.participant = {
+          participant_id: pid, scenario_order: defaultOrderFor(pid), session_date: todayStr(), start_time: nowTimeStr(),
+          conductor: '', note_taker: '', consent_signed: false, recording_consent: false, practice_done: false,
+          eye_tracking_file: '', technical_issues: '', q3_timing_preference: '', q4_silent_moments: '', q5_other: '', completed_at: null
         };
-      });
-
-      const allDelays = supportPairs.map((p) => p.delayDeltaSec);
-      const overallMean = allDelays.length
-        ? Number((allDelays.reduce((a, b) => a + b, 0) / allDelays.length).toFixed(3))
-        : null;
-
-      return {
-        total_entries: state.entries.length,
-        total_stressor_logs: state.entries.filter((e) => e.markerCategory === 'STRESSOR').length,
-        total_support_pairs: supportPairs.length,
-        overall_mean_delay_sec: overallMean,
-        by_event_type: statsPerEvent
-      };
-    }
-
-    // =========================================================================
-    // JSON & CSV EXPORT FUNCTIONALITY
-    // =========================================================================
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function exportJSON() {
-      const pid = (document.getElementById('participantId').value || 'P01').trim();
-      const scenario = document.getElementById('scenarioSelect').value;
-
-      const payload = {
-        metadata: {
-          study: 'CarFormer Phase 1',
-          participant_id: pid,
-          scenario: scenario,
-          video_filename: state.videoFileName || null,
-          video_duration_sec: Number((state.duration || 0).toFixed(2)),
-          exported_at: new Date().toISOString()
-        },
-        summary_stats: computeSummaryStats(),
-        markers: state.entries.map((entry, idx) => ({
-          index: idx + 1,
-          marker_category: entry.markerCategory,
-          event_type: entry.eventType,
-          event_time_sec: entry.eventTimeSec,
-          support_time_sec: entry.supportTimeSec,
-          delay_delta_sec: entry.delayDeltaSec,
-          timing_cue: entry.timingCue,
-          earlier_vs_later: entry.earlierVsLater,
-          emotional_state: entry.emotionalState,
-          reason: entry.reason
-        })),
-        final_post_session_interview: {
-          ideal_moment_definition: document.getElementById('noteIdealMoment').value.trim(),
-          differences_between_events: document.getElementById('noteEventDifferences').value.trim(),
-          moments_not_to_speak: document.getElementById('noteDoNotSpeak').value.trim()
-        }
-      };
-
-      const jsonStr = JSON.stringify(payload, null, 2);
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-      const filename = `${pid}_Phase1_Data.json`;
-      triggerDownload(blob, filename);
-      showToast(`Exported ${filename}`, 'success');
-    }
-
-    function exportCSV() {
-      if (state.entries.length === 0) {
-        showToast('No markers recorded yet to export.', 'warning');
-        return;
+        state.pending.participant = true;
       }
-      const pid = (document.getElementById('participantId').value || 'P01').trim();
-      const scenario = document.getElementById('scenarioSelect').value;
 
-      const headers = [
-        'Participant_ID',
-        'Scenario',
-        'Index',
-        'Marker_Category',
-        'Event_Type',
-        'Event_Time_Sec',
-        'Support_Time_Sec',
-        'Delay_Delta_Sec',
-        'Timing_Cue',
-        'Earlier_Vs_Later',
-        'Emotional_State',
-        'Reason'
-      ];
-
-      const escapeCsv = (val) => {
-        if (val === null || val === undefined) return '';
-        const str = String(val);
-        return `"${str.replace(/"/g, '""')}"`;
-      };
-
-      let csv = headers.join(',') + '\n';
-      state.entries.forEach((r, idx) => {
-        const row = [
-          escapeCsv(pid),
-          escapeCsv(scenario),
-          idx + 1,
-          escapeCsv(r.markerCategory),
-          escapeCsv(r.eventType),
-          r.eventTimeSec !== null ? r.eventTimeSec.toFixed(2) : '',
-          r.supportTimeSec !== null ? r.supportTimeSec.toFixed(2) : '',
-          r.delayDeltaSec !== null ? r.delayDeltaSec.toFixed(2) : '',
-          escapeCsv(r.timingCue),
-          escapeCsv(r.earlierVsLater),
-          escapeCsv(r.emotionalState),
-          escapeCsv(r.reason)
-        ];
-        csv += row.join(',') + '\n';
-      });
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      const filename = `${pid}_Phase1_Timestamps.csv`;
-      triggerDownload(blob, filename);
-      showToast(`Exported ${filename}`, 'success');
-    }
-
-    // =========================================================================
-    // CLOUD BACKEND (Supabase) — SESSION, AUTH, SYNC & LOCAL BACKUP
-    // -------------------------------------------------------------------------
-    // • Every marker gets a client-side UUID → upserts are idempotent, so
-    //   retries after a network failure never create duplicates.
-    // • Everything is mirrored to localStorage first; a page refresh or Wi-Fi
-    //   drop never loses data. Unsynced items are pushed on the next sync.
-    // • Without config.js values the tool runs in offline mode (local backup +
-    //   JSON/CSV export only), exactly like the original version.
-    // =========================================================================
-    const CFG = window.CARFORMER_CONFIG || {};
-    const CLOUD_CONFIGURED = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
-    const sb = (CLOUD_CONFIGURED && window.supabase)
-      ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
-      : null;
-
-    const cloud = {
-      user: null,
-      active: false,          // a session (participant × scenario) is open
-      participantId: '',
-      scenario: '',
-      sessionId: null,        // Supabase sessions.id (null in offline mode)
-      pendingDeletes: [],     // marker ids deleted locally but not yet in the cloud
-      metaDirty: false,       // interview notes / video metadata changed
-      syncing: false,
-      resyncQueued: false,
-      lastError: null,
-      lastSyncedAt: null
-    };
-
-    const participantIdInput = document.getElementById('participantId');
-    const scenarioSelectInput = document.getElementById('scenarioSelect');
-    const noteFields = {
-      ideal_moment_definition: document.getElementById('noteIdealMoment'),
-      differences_between_events: document.getElementById('noteEventDifferences'),
-      moments_not_to_speak: document.getElementById('noteDoNotSpeak')
-    };
-
-    function newUuid() {
-      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-      // RFC4122 v4 fallback for non-secure contexts
-      const b = crypto.getRandomValues(new Uint8Array(16));
-      b[6] = (b[6] & 0x0f) | 0x40;
-      b[8] = (b[8] & 0x3f) | 0x80;
-      const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-    }
-
-    function requireActiveSession() {
-      if (cloud.active) return true;
-      showToast('Open a session first (Participant ID + Scenario → Open Session).', 'warning');
-      return false;
-    }
-
-    // ---------- Row mapping (frontend camelCase ⇄ database snake_case) ----------
-    function toRow(e) {
-      return {
-        id: e.id,
-        session_id: cloud.sessionId,
-        marker_category: e.markerCategory,
-        event_type: e.eventType,
-        event_time_sec: e.eventTimeSec,
-        support_time_sec: e.supportTimeSec,
-        delay_delta_sec: e.delayDeltaSec,
-        timing_cue: e.timingCue,
-        earlier_vs_later: e.earlierVsLater,
-        emotional_state: e.emotionalState,
-        reason: e.reason,
-        created_at: e.createdAt
-      };
-    }
-
-    function fromRow(r) {
       const num = (v) => (v === null || v === undefined ? null : Number(v));
-      return {
-        id: r.id,
-        createdAt: r.created_at,
-        synced: true,
-        markerCategory: r.marker_category,
-        eventType: r.event_type,
-        eventTimeSec: num(r.event_time_sec),
-        supportTimeSec: num(r.support_time_sec),
-        delayDeltaSec: num(r.delay_delta_sec),
-        timingCue: r.timing_cue,
-        earlierVsLater: r.earlier_vs_later,
-        emotionalState: r.emotional_state,
-        reason: r.reason || ''
-      };
-    }
-
-    function readNotes() {
-      const out = {};
-      Object.entries(noteFields).forEach(([k, el]) => { out[k] = el.value.trim(); });
-      return out;
-    }
-
-    function writeNotes(notes) {
-      Object.entries(noteFields).forEach(([k, el]) => { el.value = (notes && notes[k]) || ''; });
-    }
-
-    // ---------- Local backup (localStorage) ----------
-    function backupKey(pid, scenario) {
-      return `carformer:phase1:${pid}|${scenario}`;
-    }
-
-    function persistLocal() {
-      if (!cloud.active) return;
-      try {
-        localStorage.setItem(backupKey(cloud.participantId, cloud.scenario), JSON.stringify({
-          savedAt: new Date().toISOString(),
-          sessionId: cloud.sessionId,
-          entries: state.entries,
-          pendingDeletes: cloud.pendingDeletes,
-          metaDirty: cloud.metaDirty,
-          notes: readNotes(),
-          lastStressor: state.lastStressor
-        }));
-      } catch (err) {
-        console.warn('Local backup failed', err);
-      }
-    }
-
-    function loadLocal(pid, scenario) {
-      try {
-        const raw = localStorage.getItem(backupKey(pid, scenario));
-        return raw ? JSON.parse(raw) : null;
-      } catch (err) {
-        return null;
-      }
-    }
-
-    // ---------- Sync status UI ----------
-    function pendingCount() {
-      return state.entries.filter((e) => !e.synced).length + cloud.pendingDeletes.length + (cloud.metaDirty ? 1 : 0);
-    }
-
-    function setSyncBadge(text, tone) {
-      const tones = {
-        gray: ['bg-slate-900 text-slate-400 border-slate-600', 'bg-slate-500'],
-        amber: ['bg-amber-500/10 text-amber-300 border-amber-500/40', 'bg-amber-400'],
-        sky: ['bg-sky-500/10 text-sky-300 border-sky-500/40', 'bg-sky-400 animate-pulse'],
-        green: ['bg-emerald-500/10 text-emerald-300 border-emerald-500/40', 'bg-emerald-400'],
-        red: ['bg-rose-500/10 text-rose-300 border-rose-500/40', 'bg-rose-400']
-      };
-      const [badge, dot] = tones[tone] || tones.gray;
-      document.getElementById('syncStatus').className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs ${badge}`;
-      document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${dot}`;
-      document.getElementById('syncText').textContent = text;
-    }
-
-    function updateCloudUI() {
-      const authBtn = document.getElementById('authBtn');
-      const authUserLabel = document.getElementById('authUserLabel');
-      const syncBtn = document.getElementById('syncBtn');
-      const sessionBtn = document.getElementById('sessionBtn');
-      const sessionInfo = document.getElementById('sessionInfo');
-
-      // Auth controls
-      authBtn.classList.toggle('hidden', !sb);
-      authBtn.textContent = cloud.user ? 'Sign Out' : 'Sign In';
-      authUserLabel.classList.toggle('hidden', !cloud.user);
-      authUserLabel.textContent = cloud.user ? cloud.user.email : '';
-      syncBtn.classList.toggle('hidden', !(sb && cloud.user && cloud.active));
-
-      // Session controls
-      participantIdInput.disabled = cloud.active;
-      scenarioSelectInput.disabled = cloud.active;
-      [participantIdInput, scenarioSelectInput].forEach((el) => el.classList.toggle('opacity-60', cloud.active));
-      sessionBtn.textContent = cloud.active ? 'Close Session' : 'Open Session';
-      sessionBtn.className = cloud.active
-        ? 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 font-semibold text-xs px-3.5 py-1.5 rounded-lg transition'
-        : 'bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow transition';
-      if (cloud.active) {
-        sessionInfo.innerHTML = `Session: <strong class="text-slate-100">${escapeHtml(cloud.participantId)}</strong> · <span class="text-slate-300">${escapeHtml(cloud.scenario)}</span>`;
-      } else {
-        sessionInfo.innerHTML = 'No session open — enter Participant ID &amp; Scenario, then click <strong class="text-sky-400">Open Session</strong>.';
-      }
-
-      // Sync badge
-      const pending = pendingCount();
-      if (!CLOUD_CONFIGURED) return setSyncBadge('Offline mode · local backup only', 'gray');
-      if (!sb) return setSyncBadge('Supabase library failed to load · local backup only', 'red');
-      if (!cloud.user) return setSyncBadge(pending ? `Not signed in · ${pending} pending` : 'Not signed in', 'amber');
-      if (!cloud.active) return setSyncBadge('Connected', 'green');
-      if (cloud.syncing) return setSyncBadge('Syncing…', 'sky');
-      if (cloud.lastError) return setSyncBadge(`Sync failed (${pending} pending) — ${cloud.lastError}`, 'red');
-      if (pending) return setSyncBadge(`${pending} pending`, 'amber');
-      const t = cloud.lastSyncedAt ? cloud.lastSyncedAt.toLocaleTimeString() : '';
-      setSyncBadge(`All saved to cloud ${t}`, 'green');
-    }
-
-    // ---------- Sync engine ----------
-    async function syncNow(manual = false) {
-      persistLocal();
-      if (!sb || !cloud.user || !cloud.active || !cloud.sessionId) {
-        updateCloudUI();
-        if (manual) showToast('Not connected — data is kept in the local backup.', 'warning');
-        return;
-      }
-      if (cloud.syncing) {
-        cloud.resyncQueued = true;
-        return;
-      }
-      cloud.syncing = true;
-      updateCloudUI();
-
-      try {
-        // 1. Session metadata + final interview notes
-        if (cloud.metaDirty) {
-          cloud.metaDirty = false;
-          const { error } = await sb.from('sessions').update({
-            ...readNotes(),
-            video_filename: state.videoFileName || null,
-            video_duration_sec: state.duration ? Number(state.duration.toFixed(2)) : null,
-            updated_at: new Date().toISOString()
-          }).eq('id', cloud.sessionId);
-          if (error) { cloud.metaDirty = true; throw error; }
-        }
-
-        // 2. New markers (idempotent upsert by client UUID)
-        const pending = state.entries.filter((e) => !e.synced);
-        if (pending.length) {
-          const { error } = await sb.from('markers').upsert(pending.map(toRow));
-          if (error) throw error;
-          pending.forEach((e) => { e.synced = true; });
-        }
-
-        // 3. Deleted markers
-        if (cloud.pendingDeletes.length) {
-          const ids = [...cloud.pendingDeletes];
-          const { error } = await sb.from('markers').delete().in('id', ids);
-          if (error) throw error;
-          cloud.pendingDeletes = cloud.pendingDeletes.filter((id) => !ids.includes(id));
-        }
-
-        cloud.lastError = null;
-        cloud.lastSyncedAt = new Date();
-        if (manual) showToast('Synced to cloud.', 'success');
-      } catch (err) {
-        cloud.lastError = err.message || String(err);
-        console.error('Sync failed', err);
-        if (manual) showToast(`Sync failed: ${cloud.lastError}`, 'error');
-      } finally {
-        cloud.syncing = false;
-        persistLocal();
-        updateCloudUI();
-        if (cloud.resyncQueued) {
-          cloud.resyncQueued = false;
-          syncNow();
-        }
-      }
-    }
-
-    // Retry automatically every 20 s while something is pending, and when the network returns
-    setInterval(() => { if (cloud.active && pendingCount() > 0 && !cloud.syncing) syncNow(); }, 20000);
-    window.addEventListener('online', () => syncNow());
-
-    // Interview notes → debounced save
-    let notesTimer = null;
-    Object.values(noteFields).forEach((el) => {
-      el.addEventListener('input', () => {
-        if (!cloud.active) return;
-        cloud.metaDirty = true;
-        persistLocal();
-        updateCloudUI();
-        clearTimeout(notesTimer);
-        notesTimer = setTimeout(() => syncNow(), 1500);
+      state.runs = {};
+      state.marks = {};
+      runs.forEach((r) => {
+        const row = {};
+        RUN_FIELDS.forEach((f) => { row[f] = r[f]; });
+        ['video_duration_sec', 'event_onset_sec', 'marked_time_sec'].forEach((f) => { row[f] = num(row[f]); });
+        state.runs[r.scenario] = row;
+        state.marks[r.scenario] = marks.filter((m) => m.run_id === r.id).map((m) => ({ ...m, time_sec: Number(m.time_sec) }));
       });
-    });
 
-    window.addEventListener('beforeunload', (e) => {
-      persistLocal();
-      if (cloud.active && sb && pendingCount() > 0) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    });
-
-    // ---------- Open / close session ----------
-    function resetWorkspace() {
-      state.entries = [];
-      state.lastStressor = null;
-      cloud.pendingDeletes = [];
-      cloud.metaDirty = false;
-      cloud.lastError = null;
-      writeNotes(null);
-      lastEventDisplay.textContent = 'None (0.00s)';
-      renderAll();
-    }
-
-    function applyLastStressor() {
-      const stressors = state.entries.filter((e) => e.markerCategory === 'STRESSOR');
-      const last = state.lastStressor || (stressors.length
-        ? { eventTime: stressors[stressors.length - 1].eventTimeSec, eventType: stressors[stressors.length - 1].eventType }
-        : null);
-      state.lastStressor = last;
-      lastEventDisplay.textContent = last ? `${last.eventType} @ ${Number(last.eventTime).toFixed(2)}s` : 'None (0.00s)';
-    }
-
-    async function openSession() {
-      const pid = participantIdInput.value.trim();
-      const scenario = scenarioSelectInput.value;
-      if (!pid) {
-        showToast('Please enter a Participant ID.', 'warning');
-        participantIdInput.focus();
-        return;
-      }
-      if (sb && !cloud.user) {
-        showToast('Sign in to save to the cloud — or continue offline after closing the dialog.', 'info');
-        openLoginModal();
-        return;
-      }
-
-      const backup = loadLocal(pid, scenario);
-      resetWorkspace();
-      const sessionBtn = document.getElementById('sessionBtn');
-      sessionBtn.disabled = true;
-
-      try {
-        if (sb && cloud.user) {
-          setSyncBadge('Opening session…', 'sky');
-          // Find or create the (participant, scenario) session
-          let { data: session, error } = await sb.from('sessions')
-            .select('*').eq('participant_id', pid).eq('scenario', scenario).maybeSingle();
-          if (error) throw error;
-          let isNew = false;
-          if (!session) {
-            ({ data: session, error } = await sb.from('sessions').insert({
-              participant_id: pid,
-              scenario: scenario,
-              video_filename: state.videoFileName || null,
-              video_duration_sec: state.duration ? Number(state.duration.toFixed(2)) : null
-            }).select().single());
-            if (error) throw error;
-            isNew = true;
-          }
-
-          const { data: rows, error: mErr } = await sb.from('markers')
-            .select('*').eq('session_id', session.id).order('created_at', { ascending: true });
-          if (mErr) throw mErr;
-
-          cloud.sessionId = session.id;
-          state.entries = rows.map(fromRow);
-          writeNotes(session);
-
-          // Merge unsynced work from this computer's local backup
-          let recovered = 0;
-          if (backup && (!backup.sessionId || backup.sessionId === session.id)) {
-            const known = new Set(state.entries.map((e) => e.id));
-            (backup.entries || []).forEach((e) => {
-              if (!e.synced && !known.has(e.id)) { state.entries.push(e); recovered++; }
-            });
-            const deletes = new Set(backup.pendingDeletes || []);
-            state.entries = state.entries.filter((e) => !deletes.has(e.id));
-            cloud.pendingDeletes = [...deletes];
-            if (backup.metaDirty) { writeNotes(backup.notes); cloud.metaDirty = true; }
-            state.entries.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-          }
-
-          showToast(isNew
-            ? `New session created: ${pid} · ${scenario}`
-            : `Loaded ${rows.length} saved markers for ${pid} · ${scenario}${recovered ? ` (+${recovered} recovered from local backup)` : ''}`,
-            'success');
-        } else {
-          // Offline mode: restore this computer's local backup only
-          cloud.sessionId = null;
-          if (backup) {
-            state.entries = backup.entries || [];
-            writeNotes(backup.notes);
-            state.lastStressor = backup.lastStressor || null;
-          }
-          showToast(backup ? `Restored local backup (${state.entries.length} markers).` : `Offline session opened: ${pid}`, 'info');
-        }
-
-        cloud.active = true;
-        cloud.participantId = pid;
-        cloud.scenario = scenario;
-        applyLastStressor();
-        renderAll();
-        syncNow();
-      } catch (err) {
-        console.error(err);
-        cloud.sessionId = null;
-        showToast(`Could not open session: ${err.message || err}`, 'error');
-      } finally {
-        sessionBtn.disabled = false;
-        updateCloudUI();
-      }
-    }
-
-    async function closeSession() {
-      if (sb && cloud.user && cloud.sessionId) {
-        await syncNow();
-        if (pendingCount() > 0) {
-          const ok = confirm(`${pendingCount()} change(s) are not yet in the cloud. They stay in this computer's local backup and will sync the next time you open this session. Close anyway?`);
-          if (!ok) return;
-        }
-      }
-      persistLocal();
-      cloud.active = false;
-      cloud.sessionId = null;
-      resetWorkspace();
-      updateCloudUI();
-      showToast('Session closed.', 'info');
-    }
-
-    function toggleSession() {
-      return cloud.active ? closeSession() : openSession();
-    }
-
-    // ---------- Auth ----------
-    const loginModal = document.getElementById('loginModal');
-    const loginError = document.getElementById('loginError');
-
-    function openLoginModal() {
-      loginError.classList.add('hidden');
-      loginModal.classList.remove('hidden');
-      loginModal.classList.add('flex');
-      document.getElementById('loginEmail').focus();
-    }
-
-    function closeLoginModal() {
-      loginModal.classList.add('hidden');
-      loginModal.classList.remove('flex');
-    }
-
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('loginSubmit');
-      btn.disabled = true;
-      btn.textContent = 'Signing in…';
-      const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById('loginEmail').value.trim(),
-        password: document.getElementById('loginPassword').value
-      });
-      btn.disabled = false;
-      btn.textContent = 'Sign In';
-      if (error) {
-        loginError.textContent = error.message;
-        loginError.classList.remove('hidden');
-        return;
-      }
-      document.getElementById('loginPassword').value = '';
-      closeLoginModal();
-      showToast('Signed in.', 'success');
-    });
-
-    async function handleAuthButton() {
-      if (!sb) return;
-      if (!cloud.user) return openLoginModal();
-      if (cloud.active) await closeSession();
-      if (cloud.active) return; // user cancelled closing
-      await sb.auth.signOut();
-      showToast('Signed out.', 'info');
-    }
-
-    async function initCloud() {
-      if (sb) {
-        const { data } = await sb.auth.getSession();
-        cloud.user = data.session ? data.session.user : null;
-        sb.auth.onAuthStateChange((_event, session) => {
-          cloud.user = session ? session.user : null;
-          updateCloudUI();
-          if (cloud.user && cloud.active) syncNow();
+      // Merge unsynced work from this computer's backup
+      if (backup && backup.pending) {
+        if (backup.pending.participant && backup.participant) { state.participant = backup.participant; state.pending.participant = true; }
+        (backup.pending.runs || []).forEach((sc) => {
+          if (backup.runs && backup.runs[sc]) { state.runs[sc] = backup.runs[sc]; state.pending.runs.add(sc); }
         });
+        const pendingMarkIds = new Set(backup.pending.marks || []);
+        Object.entries(backup.marks || {}).forEach(([sc, list]) => {
+          list.filter((m) => pendingMarkIds.has(m.id)).forEach((m) => {
+            state.marks[sc] = state.marks[sc] || [];
+            if (!state.marks[sc].some((x) => x.id === m.id)) state.marks[sc].push(m);
+            state.pending.marks.add(m.id);
+          });
+        });
+        const del = new Set(backup.pending.delMarks || []);
+        Object.keys(state.marks).forEach((sc) => { state.marks[sc] = state.marks[sc].filter((m) => !del.has(m.id)); });
+        state.pending.delMarks = [...del];
       }
-      updateCloudUI();
+
+      // Make sure all three runs exist
+      ensureRuns();
+      state.step = backup && typeof backup.step === 'number' ? Math.min(backup.step, 4) : (p ? firstOpenStep() : 0);
+      if (state.participant.completed_at && !(backup && typeof backup.step === 'number')) state.step = 5;
+
+      showScreen('screenSession');
+      renderSession();
+      syncNow();
+      showToast(t(p ? 'opened' : 'created', { p: pid }), 'success');
+    } catch (err) {
+      console.error(err);
+      showToast(t('loadFailed', { e: err.message || err }), 'error');
     }
-    initCloud();
+  }
 
-    // =========================================================================
-    // KEYBOARD SHORTCUTS (Safely disabled while typing in form fields)
-    // =========================================================================
-    document.addEventListener('keydown', (e) => {
-      const activeTag = document.activeElement ? document.activeElement.tagName.toUpperCase() : '';
-      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) &&
-                       document.activeElement.type !== 'range' &&
-                       document.activeElement.type !== 'file';
-      if (e.code === 'Escape') closeLoginModal();
-      if (isTyping || !loginModal.classList.contains('hidden')) return;
-
-      if (e.code === 'KeyE') {
-        e.preventDefault();
-        markStressorEvent();
-      } else if (e.code === 'Space') {
-        e.preventDefault();
-        openSupportResponseCard();
-      } else if (e.code === 'ArrowLeft') {
-        e.preventDefault();
-        stepTime(-0.1);
-      } else if (e.code === 'ArrowRight') {
-        e.preventDefault();
-        stepTime(0.1);
+  function ensureRuns() {
+    orderedScenarios().forEach((s, i) => {
+      if (!state.runs[s.scenario]) {
+        state.runs[s.scenario] = newRun(state.pid, s, i + 1);
+        state.pending.runs.add(s.scenario);
+      } else if (state.runs[s.scenario].run_number !== i + 1) {
+        state.runs[s.scenario].run_number = i + 1;
+        state.pending.runs.add(s.scenario);
       }
+      state.marks[s.scenario] = state.marks[s.scenario] || [];
     });
+  }
+
+  function firstOpenStep() {
+    const list = orderedScenarios();
+    for (let i = 0; i < list.length; i++) {
+      if (runStatus(list[i].scenario) === 'todo') return i + 1;
+    }
+    return 4;
+  }
+
+  async function closeParticipant() {
+    await syncNow();
+    if (pendingCount() > 0 && !confirm(t('pendingClose', { n: pendingCount() }))) return false;
+    persistLocal();
+    Object.keys(videoUrls).forEach((k) => { URL.revokeObjectURL(videoUrls[k]); delete videoUrls[k]; });
+    state.pid = null; state.participant = null; state.runs = {}; state.marks = {};
+    $('pidInput').value = '';
+    showScreen('screenStart');
+    loadRecent();
+    updateSyncUI();
+    return true;
+  }
+
+  // ===========================================================================
+  // EDITING (fields auto-save)
+  // ===========================================================================
+  function readInput(el) {
+    if (el.type === 'checkbox') return el.checked;
+    if (el.type === 'number') return el.value === '' ? null : round2(parseFloat(el.value));
+    if (el.type === 'date' || el.type === 'time') return el.value || null;
+    return el.value;
+  }
+
+  let syncTimer = null;
+  function scheduleSync() {
+    persistLocal();
+    updateSyncUI();
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncNow(), 800);
+  }
+
+  function markParticipantDirty() { state.pending.participant = true; scheduleSync(); }
+  function markRunDirty(scenario) { state.pending.runs.add(scenario); scheduleSync(); }
+
+  document.querySelectorAll('[data-p]').forEach((el) => {
+    el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+      if (!state.participant) return;
+      state.participant[el.dataset.p] = readInput(el);
+      markParticipantDirty();
+    });
+  });
+
+  document.querySelectorAll('[data-r]').forEach((el) => {
+    el.addEventListener('input', () => {
+      const run = currentRun();
+      if (!run) return;
+      run[el.dataset.r] = readInput(el);
+      markRunDirty(run.scenario);
+    });
+  });
+
+  $('orderSelect').addEventListener('change', (e) => {
+    state.participant.scenario_order = e.target.value;
+    ensureRuns();
+    markParticipantDirty();
+    renderSession();
+  });
+
+  $('runInvalid').addEventListener('change', (e) => {
+    const run = currentRun();
+    run.run_valid = !e.target.checked;
+    markRunDirty(run.scenario);
+    renderStepper();
+  });
+
+  $('noMomentCheck').addEventListener('change', (e) => {
+    const run = currentRun();
+    run.no_moment_marked = e.target.checked;
+    if (run.no_moment_marked) run.marked_time_sec = null;
+    else run.marked_time_sec = firstMarkTime(run.scenario);
+    markRunDirty(run.scenario);
+    renderRun();
+    renderStepper();
+  });
+
+  $('onsetInput').addEventListener('input', (e) => {
+    const run = currentRun();
+    run.event_onset_sec = readInput(e.target);
+    run.onset_source = 'manual';
+    markRunDirty(run.scenario);
+    renderOnsetMeta();
+    renderMarkResult();
+  });
+
+  // ===========================================================================
+  // NAVIGATION & RENDERING
+  // ===========================================================================
+  function runStatus(scenario) {
+    const run = state.runs[scenario];
+    if (!run) return 'todo';
+    if (!run.run_valid) return 'invalid';
+    if ((state.marks[scenario] || []).length || run.marked_time_sec !== null) return 'marked';
+    if (run.no_moment_marked) return 'nomark';
+    return 'todo';
+  }
+
+  function goStep(n) {
+    if (n < 0) n = 0;
+    if (n > 5) n = 5;
+    pauseResearcherVideo();
+    state.step = n;
+    persistLocal();
+    renderSession();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderSession() {
+    if (!state.participant) return;
+    $('sessionPid').textContent = state.pid;
+    const names = orderedScenarios().map((s, i) => `${i + 1}. ${lang === 'zh' ? s.name_zh : s.name_en}`).join(' → ');
+    $('sessionOrder').textContent = `${t('order')}: ${names}`;
+    renderStepper();
+
+    $('panelCheckin').classList.toggle('hidden', state.step !== 0);
+    $('panelRun').classList.toggle('hidden', !(state.step >= 1 && state.step <= 3));
+    $('panelClosing').classList.toggle('hidden', state.step !== 4);
+    $('panelDone').classList.toggle('hidden', state.step !== 5);
+
+    if (state.step === 0) renderCheckin();
+    if (state.step >= 1 && state.step <= 3) renderRun();
+    if (state.step === 4) fillParticipantFields($('panelClosing'));
+    if (state.step === 5) renderDone();
+  }
+
+  function renderStepper() {
+    const items = [{ label: t('stepCheckin'), status: state.participant.consent_signed ? 'done' : 'todo' }];
+    orderedScenarios().forEach((s, i) => items.push({ label: `${i + 1}. ${lang === 'zh' ? s.name_zh : s.name_en}`, status: runStatus(s.scenario) }));
+    items.push({ label: t('stepClosing'), status: state.participant.completed_at ? 'done' : 'todo' });
+    const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
+    const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
+    const activeIdx = Math.min(state.step, 4);
+    $('stepper').innerHTML = items.map((it, i) => `
+      <button type="button" onclick="goStep(${i})" class="text-left rounded-lg border px-3 py-2 transition ${i === activeIdx ? 'border-sky-400 bg-sky-500/10' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}">
+        <div class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(it.label)}</div>
+        <div class="text-[11px] ${statusColor[it.status]}">${it.status === 'todo' ? '○' : it.status === 'invalid' ? '✕' : '●'} ${escapeHtml(statusText[it.status])}</div>
+      </button>`).join('');
+  }
+
+  function fillParticipantFields(root) {
+    root.querySelectorAll('[data-p]').forEach((el) => {
+      const v = state.participant[el.dataset.p];
+      if (el.type === 'checkbox') el.checked = Boolean(v);
+      else el.value = v ?? '';
+    });
+  }
+
+  function renderCheckin() {
+    fillParticipantFields($('panelCheckin'));
+    const sel = $('orderSelect');
+    sel.innerHTML = ORDERS.map((o) => {
+      const label = o.split('-').map((n) => { const s = scenarioByNumber(Number(n)); return s ? (lang === 'zh' ? s.name_zh : s.name_en) : n; }).join(' → ');
+      return `<option value="${o}">${o} · ${escapeHtml(label)}</option>`;
+    }).join('');
+    sel.value = state.participant.scenario_order || ORDERS[0];
+    const anyMarks = Object.values(state.marks).some((l) => l.length);
+    $('orderWarn').classList.toggle('hidden', !anyMarks);
+  }
+
+  // ----- Run panel -----
+  const rv = $('researcherVideo');
+
+  function renderRun() {
+    const s = currentScenario();
+    const run = currentRun();
+    if (!s || !run) return;
+    $('runHeading').textContent = `${t('stepScenario')} ${state.step} / 3 · ${scenarioName(s)}`;
+    $('runSubheading').textContent = `Run #${run.run_number}`;
+    $('runInvalid').checked = !run.run_valid;
+    $('runNextBtn').textContent = state.step < 3 ? `${t('nextScenario')} →` : `${t('toClosing')} →`;
+
+    // video
+    const url = videoUrls[s.scenario];
+    if (url && rv.dataset.scenario !== s.scenario) { rv.src = url; rv.dataset.scenario = s.scenario; }
+    if (!url) { rv.removeAttribute('src'); rv.dataset.scenario = ''; rv.load(); }
+    $('videoPlaceholder').classList.toggle('hidden', Boolean(url));
+    $('videoFileLabel').textContent = url ? (run.recording_file || '') : (run.recording_file ? t('reloadVideo', { f: run.recording_file }) : '');
+    $('durTime').textContent = fmt(run.video_duration_sec || 0);
+
+    // onset
+    if (document.activeElement !== $('onsetInput')) $('onsetInput').value = run.event_onset_sec ?? '';
+    renderOnsetMeta();
+
+    // interview fields
+    $('panelRun').querySelectorAll('[data-r]').forEach((el) => { el.value = run[el.dataset.r] ?? ''; });
+    renderMarkResult();
+  }
+
+  function renderOnsetMeta() {
+    const s = currentScenario();
+    const run = currentRun();
+    const def = s.default_onset_sec;
+    const parts = [];
+    if (def === null || def === undefined) parts.push(t('onsetNone'));
+    else parts.push(t('onsetDefaultIs', { v: Number(def).toFixed(2) }));
+    if (run.onset_source === 'preset') parts.push(t('onsetPreset'));
+    if (run.onset_source === 'manual') parts.push(t('onsetManual'));
+    $('onsetSourceLabel').textContent = parts.join(' · ');
+    $('restoreDefaultBtn').classList.toggle('hidden', def === null || def === undefined || run.onset_source === 'preset');
+    $('saveDefaultBtn').classList.toggle('hidden', run.event_onset_sec === null || Number(def) === Number(run.event_onset_sec));
+  }
+
+  function firstMarkTime(scenario) {
+    const list = state.marks[scenario] || [];
+    if (!list.length) return null;
+    return list.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0].time_sec;
+  }
+
+  function renderMarkResult() {
+    const s = currentScenario();
+    const run = currentRun();
+    const list = (state.marks[s.scenario] || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    $('markedTimeDisplay').textContent = fmt(run.marked_time_sec);
+    const delta = (run.marked_time_sec !== null && run.event_onset_sec !== null) ? run.marked_time_sec - run.event_onset_sec : null;
+    $('deltaDisplay').textContent = signed(delta);
+    $('marksList').textContent = list.length ? list.map((m, i) => `#${i + 1} ${Number(m.time_sec).toFixed(2)}s`).join(' · ') : '—';
+    $('noMomentCheck').checked = Boolean(run.no_moment_marked);
+    $('noMomentCheck').disabled = list.length > 0;
+    $('redoMarkBtn').classList.toggle('hidden', !(list.length || run.no_moment_marked));
+    $('markedQuestions').classList.toggle('hidden', Boolean(run.no_moment_marked));
+    $('noMarkQuestion').classList.toggle('hidden', !run.no_moment_marked);
+  }
+
+  function renderDone() {
+    const rows = orderedScenarios().map((s, i) => {
+      const run = state.runs[s.scenario];
+      const st = runStatus(s.scenario);
+      const delta = (run.marked_time_sec !== null && run.event_onset_sec !== null) ? signed(run.marked_time_sec - run.event_onset_sec) : '—';
+      const label = { todo: t('statusTodo'), marked: `${t('statusMarked')} · Δt ${delta}`, nomark: t('statusNoMark'), invalid: t('statusInvalid') }[st];
+      return `<div>${i + 1}. ${escapeHtml(scenarioName(s))} — ${escapeHtml(label)}</div>`;
+    });
+    $('doneSummary').innerHTML = rows.join('');
+    const n = pendingCount();
+    $('doneSync').textContent = n ? t('doneNotSynced', { n }) : t('doneSynced');
+    $('doneSync').className = `text-sm ${n ? 'text-amber-300' : 'text-emerald-300'}`;
+  }
+
+  // ----- Researcher video controls -----
+  $('videoInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    const s = currentScenario();
+    if (!file || !s) return;
+    if (videoUrls[s.scenario]) URL.revokeObjectURL(videoUrls[s.scenario]);
+    videoUrls[s.scenario] = URL.createObjectURL(file);
+    const run = currentRun();
+    run.recording_file = file.name;
+    markRunDirty(s.scenario);
+    rv.dataset.scenario = '';
+    e.target.value = '';
+    renderRun();
+  });
+
+  rv.addEventListener('loadedmetadata', () => {
+    const run = currentRun();
+    if (!run) return;
+    const d = round2(rv.duration || 0);
+    $('scrub').max = d;
+    $('durTime').textContent = fmt(d);
+    if (run.video_duration_sec !== d) { run.video_duration_sec = d; markRunDirty(run.scenario); }
+    // Jump to the preset onset so the researcher can verify it at a glance
+    if (run.event_onset_sec !== null) rv.currentTime = Math.min(run.event_onset_sec, d);
+  });
+  rv.addEventListener('timeupdate', () => {
+    $('curTime').textContent = fmt(rv.currentTime);
+    if (!$('scrub').matches(':active')) $('scrub').value = rv.currentTime;
+  });
+  rv.addEventListener('play', () => { $('playBtn').textContent = '⏸'; });
+  rv.addEventListener('pause', () => { $('playBtn').textContent = '▶'; });
+  $('scrub').addEventListener('input', (e) => { if (rv.src) rv.currentTime = parseFloat(e.target.value) || 0; });
+
+  function togglePlay() { if (!rv.src) return; rv.paused ? rv.play() : rv.pause(); }
+  function pauseResearcherVideo() { if (!rv.paused) rv.pause(); }
+  function step(d) { if (!rv.src) return; rv.currentTime = Math.max(0, Math.min(rv.duration || 0, rv.currentTime + d)); }
+
+  function setOnsetFromVideo() {
+    const run = currentRun();
+    if (!run || !rv.src) { showToast(t('needVideo'), 'warning'); return; }
+    run.event_onset_sec = round2(rv.currentTime);
+    run.onset_source = 'manual';
+    $('onsetInput').value = run.event_onset_sec;
+    markRunDirty(run.scenario);
+    renderOnsetMeta();
+    renderMarkResult();
+  }
+
+  function restoreDefaultOnset() {
+    const s = currentScenario();
+    const run = currentRun();
+    run.event_onset_sec = s.default_onset_sec;
+    run.onset_source = 'preset';
+    $('onsetInput').value = run.event_onset_sec ?? '';
+    markRunDirty(run.scenario);
+    renderOnsetMeta();
+    renderMarkResult();
+    if (rv.src && run.event_onset_sec !== null) rv.currentTime = run.event_onset_sec;
+  }
+
+  async function saveDefaultOnset() {
+    const s = currentScenario();
+    const run = currentRun();
+    if (run.event_onset_sec === null) return;
+    const { error } = await sb.from('scenarios').update({ default_onset_sec: run.event_onset_sec }).eq('scenario', s.scenario);
+    if (error) { showToast(error.message, 'error'); return; }
+    s.default_onset_sec = run.event_onset_sec;
+    run.onset_source = 'preset';
+    markRunDirty(run.scenario);
+    renderOnsetMeta();
+    showToast(t('defaultSaved', { s: scenarioName(s), v: run.event_onset_sec.toFixed(2) }), 'success');
+  }
+
+  // ===========================================================================
+  // PARTICIPANT MARKING OVERLAY
+  // ===========================================================================
+  const pv = $('participantVideo');
+  const overlay = $('markOverlay');
+  let marking = { active: false, started: false, ended: false, scenario: null };
+
+  function startMarking() {
+    const s = currentScenario();
+    const run = currentRun();
+    if (!videoUrls[s.scenario]) { showToast(t('needVideo'), 'warning'); return; }
+    if (run.event_onset_sec === null && !confirm(t('needOnset'))) return;
+    pauseResearcherVideo();
+    if (document.activeElement) document.activeElement.blur();  // Space must not re-click a focused button
+    pv.src = videoUrls[s.scenario];
+    pv.currentTime = 0;
+    marking = { active: true, started: false, ended: false, scenario: s.scenario };
+    $('overlayPrompt').classList.remove('hidden');
+    overlay.querySelectorAll('[data-q="ready"]').forEach((el) => { el.textContent = QUESTIONS.ready[el.dataset.lang]; });
+    overlay.classList.remove('hidden');
+    if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+  }
+
+  function redoMarking() {
+    if (!confirm(t('redoConfirm'))) return;
+    const s = currentScenario();
+    const run = currentRun();
+    (state.marks[s.scenario] || []).forEach((m) => {
+      if (state.pending.marks.has(m.id)) state.pending.marks.delete(m.id);
+      else state.pending.delMarks.push(m.id);
+    });
+    state.marks[s.scenario] = [];
+    run.marked_time_sec = null;
+    run.no_moment_marked = false;
+    markRunDirty(s.scenario);
+    renderRun();
+    renderStepper();
+  }
+
+  function recordMark() {
+    const sc = marking.scenario;            // the scenario marking was started for
+    const run = state.runs[sc];
+    const m = { id: newUuid(), run_id: run.id, time_sec: round2(pv.currentTime), created_at: new Date().toISOString() };
+    state.marks[sc].push(m);
+    state.pending.marks.add(m.id);
+    if (run.marked_time_sec === null) run.marked_time_sec = m.time_sec;  // first mark = Marked time
+    run.no_moment_marked = false;
+    markRunDirty(sc);
+    const flash = $('markFlash');
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 600);
+  }
+
+  function endMarking() {
+    marking.active = false;
+    pv.pause();
+    overlay.classList.add('hidden');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    const sc = marking.scenario;
+    const run = state.runs[sc];
+    if (run && !(state.marks[sc] || []).length) {
+      run.no_moment_marked = true;
+      run.marked_time_sec = null;
+      markRunDirty(sc);
+    }
+    renderRun();
+    renderStepper();
+  }
+
+  pv.addEventListener('ended', () => {
+    marking.ended = true;
+    $('overlayPrompt').classList.remove('hidden');
+    overlay.querySelectorAll('[data-q="ready"]').forEach((el) => { el.textContent = QUESTIONS.ended[el.dataset.lang]; });
+    setTimeout(() => { if (marking.active) endMarking(); }, 2500);
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    // Leaving full screen with Esc ends marking (after confirmation)
+    if (!document.fullscreenElement && marking.active && !marking.ended) {
+      if (confirm(t('exitConfirm'))) endMarking();
+      else if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+    }
+  });
+
+  // ===========================================================================
+  // KEYBOARD
+  // ===========================================================================
+  document.addEventListener('keydown', (e) => {
+    if (marking.active) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (e.repeat || marking.ended) return;
+        if (!marking.started) { marking.started = true; $('overlayPrompt').classList.add('hidden'); pv.play(); return; }
+        recordMark();
+      } else if (e.code === 'Escape' && !document.fullscreenElement) {
+        e.preventDefault();
+        if (marking.ended || confirm(t('exitConfirm'))) endMarking();
+      }
+      return;
+    }
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && document.activeElement.type !== 'range') return;
+    if (!(state.step >= 1 && state.step <= 3) || $('screenSession').classList.contains('hidden')) return;
+    if (e.code === 'KeyE') { e.preventDefault(); setOnsetFromVideo(); }
+    else if (e.code === 'KeyK') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); step(-0.1); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); step(0.1); }
+  });
+
+  // ===========================================================================
+  // FINISH
+  // ===========================================================================
+  async function finishSession() {
+    const allDone = orderedScenarios().every((s) => runStatus(s.scenario) !== 'todo');
+    if (!allDone && !confirm(t('finishNotAll'))) return;
+    state.participant.completed_at = new Date().toISOString();
+    markParticipantDirty();
+    goStep(5);
+    await syncNow();
+    renderDone();
+  }
+
+  // ===========================================================================
+  // SYNC ENGINE
+  // ===========================================================================
+  function setBadge(text, tone) {
+    const tones = {
+      gray: ['bg-slate-900 text-slate-400 border-slate-600', 'bg-slate-500'],
+      amber: ['bg-amber-500/10 text-amber-300 border-amber-500/40', 'bg-amber-400'],
+      sky: ['bg-sky-500/10 text-sky-300 border-sky-500/40', 'bg-sky-400 animate-pulse'],
+      green: ['bg-emerald-500/10 text-emerald-300 border-emerald-500/40', 'bg-emerald-400'],
+      red: ['bg-rose-500/10 text-rose-300 border-rose-500/40', 'bg-rose-400']
+    };
+    const [badge, dot] = tones[tone];
+    $('syncStatus').className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-semibold text-xs ${badge}`;
+    $('syncDot').className = `w-2 h-2 rounded-full ${dot}`;
+    $('syncText').textContent = text;
+  }
+
+  function updateSyncUI() {
+    const n = pendingCount();
+    if (!sb) return setBadge(t('syncOffline'), 'red');
+    if (!user) return setBadge(t('syncSignedOut'), 'amber');
+    if (!state.pid) return setBadge(t('syncIdle'), 'green');
+    if (state.syncing) return setBadge(t('syncing'), 'sky');
+    if (state.lastError) return setBadge(t('syncFailed', { n }), 'red');
+    if (n) return setBadge(t('syncPending', { n }), 'amber');
+    setBadge(t('syncSaved', { t: state.lastSyncedAt ? state.lastSyncedAt.toLocaleTimeString() : '' }), 'green');
+  }
+
+  async function syncNow() {
+    persistLocal();
+    if (!sb || !user || !state.pid) { updateSyncUI(); return; }
+    if (state.syncing) { state.resync = true; return; }
+    state.syncing = true;
+    updateSyncUI();
+    const pid = state.pid;
+    try {
+      if (state.pending.participant) {
+        state.pending.participant = false;
+        const row = { participant_id: pid, updated_at: new Date().toISOString() };
+        PARTICIPANT_FIELDS.forEach((f) => { row[f] = state.participant[f] === '' && ['session_date', 'start_time'].includes(f) ? null : state.participant[f]; });
+        const { error } = await sb.from('participants').upsert(row);
+        if (error) { state.pending.participant = true; throw error; }
+      }
+      if (state.pending.runs.size) {
+        const scs = [...state.pending.runs];
+        state.pending.runs.clear();
+        const rows = scs.map((sc) => {
+          const r = {};
+          RUN_FIELDS.forEach((f) => { r[f] = state.runs[sc][f]; });
+          r.updated_at = new Date().toISOString();
+          return r;
+        });
+        const { error } = await sb.from('runs').upsert(rows);
+        if (error) { scs.forEach((sc) => state.pending.runs.add(sc)); throw error; }
+      }
+      if (state.pending.marks.size) {
+        const ids = [...state.pending.marks];
+        const all = Object.values(state.marks).flat();
+        const rows = ids.map((id) => all.find((m) => m.id === id)).filter(Boolean)
+          .map((m) => ({ id: m.id, run_id: m.run_id, time_sec: m.time_sec, created_at: m.created_at }));
+        ids.forEach((id) => state.pending.marks.delete(id));
+        if (rows.length) {
+          const { error } = await sb.from('marks').upsert(rows);
+          if (error) { ids.forEach((id) => state.pending.marks.add(id)); throw error; }
+        }
+      }
+      if (state.pending.delMarks.length) {
+        const ids = [...state.pending.delMarks];
+        const { error } = await sb.from('marks').delete().in('id', ids);
+        if (error) throw error;
+        state.pending.delMarks = state.pending.delMarks.filter((id) => !ids.includes(id));
+      }
+      state.lastError = null;
+      state.lastSyncedAt = new Date();
+    } catch (err) {
+      console.error('sync failed', err);
+      state.lastError = err.message || String(err);
+    } finally {
+      state.syncing = false;
+      persistLocal();
+      updateSyncUI();
+      if (state.step === 5 && state.pid) renderDone();
+      if (state.resync) { state.resync = false; syncNow(); }
+    }
+  }
+
+  setInterval(() => { if (state.pid && pendingCount() && !state.syncing) syncNow(); }, 15000);
+  window.addEventListener('online', () => syncNow());
+  window.addEventListener('beforeunload', (e) => {
+    persistLocal();
+    if (state.pid && pendingCount()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ===========================================================================
+  // INIT
+  // ===========================================================================
+  (async function init() {
+    applyI18n();
+    if (!sb) { showScreen('screenLogin'); $('loginError').textContent = 'Supabase library failed to load.'; $('loginError').classList.remove('hidden'); return; }
+    const { data } = await sb.auth.getSession();
+    sb.auth.onAuthStateChange((_ev, session) => { onAuth(session ? session.user : null); });
+    await onAuth(data.session ? data.session.user : null);
+  })();
   </script>
 </body>
 </html>
