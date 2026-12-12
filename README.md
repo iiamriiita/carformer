@@ -6,7 +6,7 @@
 | 網址 | 用途 |
 |---|---|
 | https://iiamriiita.github.io/carformer/ | 實驗頁：研究人員坐在受測者旁邊操作 |
-| https://iiamriiita.github.io/carformer/analysis/ | 分析頁（開發中，M3） |
+| https://iiamriiita.github.io/carformer/analysis/ | 分析頁（研究團隊，用同一組帳號登入） |
 
 ```
 index.html           # 實驗頁
@@ -41,4 +41,13 @@ supabase/schema.sql  # 資料庫：scenarios / participants / runs / marks + pha
 
 `phase1_summary` view 與 Excel Summary 分頁同一套規則：
 used = 有效且有 Δt；離群值 = 超出該情境 mean ± 2 SD（少於 2 筆不判定）；Final mean = 排除離群值後的平均 → Phase 2 開口時機。
-可在 Supabase Table Editor 直接查看或匯出 CSV。
+分析頁 `/analysis/` 用同一套規則在瀏覽器裡計算，內容有：
+
+- **總覽**：情境摘要表（→ Phase 2 開口時機）、Δt 分佈圖（每點一位受測者，紅圈 = 離群值）、24 × 3 進度表、資料品質檢查
+- **資料表**：依情境 / 狀態 / 受測者篩選；點一列可改為無效、修正事件時間、寫 Notes
+- **質性回答**：Q1、Q2、未標記原因、觀察紀錄，可搜尋
+- **受測者**：報到資料與結尾訪談 Q3–Q5
+- **匯出 Excel**：和 Phase1_Data.xlsx 同樣的分頁與欄位（Order、Sessions、Phase1_Data、Interview_Overall、Summary，另加 Marks）；也可匯出 CSV
+- P00 等試做資料預設不列入統計，可勾選「包含試做資料」
+
+實驗頁不會連到分析頁。也可在 Supabase Table Editor 直接查看原始資料。
