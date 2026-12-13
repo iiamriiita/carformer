@@ -172,7 +172,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="lbl req" data-i18n="scenarioOrder"></label>
-            <select id="orderSelect" class="field"></select>
+            <select id="orderSelect" class="field disabled:opacity-70 disabled:cursor-not-allowed"></select>
+            <p id="orderAssigned" class="text-[11px] text-slate-400 mt-1 hidden"></p>
             <p id="orderWarn" class="text-[11px] text-amber-300 mt-1 hidden" data-i18n="orderLocked"></p>
           </div>
           <div><label class="lbl" data-i18n="technicalIssues"></label><input class="field" data-p="technical_issues" /></div>
@@ -405,7 +406,7 @@
       recentTitle: '已建立的受測者', refresh: '重新整理', noRecent: '還沒有資料', completed: '已完成', inProgress: '進行中',
       switchParticipant: '換受測者', order: '情境順序',
       checkinTitle: '報到', sessionDate: '日期', startTime: '開始時間', consentSigned: '已簽同意書', recordingConsent: '同意錄影', practiceDone: '已完成所有駕駛',
-      scenarioOrder: '情境順序', orderLocked: '已有標記資料，改順序只會改顯示順序與 run 編號。', eyeTracking: '眼動檔案（如有）', technicalIssues: '技術問題',
+      scenarioOrder: '情境順序', orderLocked: '已有標記資料，改順序只會改顯示順序與 run 編號。', orderAssigned: '{p} 的順序依編號自動分配，不能更改（只有測試編號可以自己選）', eyeTracking: '眼動檔案（如有）', technicalIssues: '技術問題',
       nextScenario1: '開始情境 1', checkinMissing: '請先填完：{f}', checkinNeed: '報到資料還沒填完',
       stepCheckin: '報到', stepDone: '完成', stepClosing: '結尾訪談', stepScenario: '情境',
       statusTodo: '未開始', statusMarked: '已標記', statusNoMark: '未標記', statusInvalid: '無效', statusDone: '完成', statusEarly: '提前結束',
@@ -439,7 +440,7 @@
       recentTitle: 'Participants so far', refresh: 'Refresh', noRecent: 'No data yet', completed: 'Completed', inProgress: 'In progress',
       switchParticipant: 'Switch participant', order: 'Order',
       checkinTitle: 'Check-in', sessionDate: 'Date', startTime: 'Start time', consentSigned: 'Consent signed', recordingConsent: 'Recording consent', practiceDone: 'All drives completed',
-      scenarioOrder: 'Scenario order', orderLocked: 'Marks already exist; changing the order only changes display order and run numbers.', eyeTracking: 'Eye-tracking file (if any)', technicalIssues: 'Technical issues',
+      scenarioOrder: 'Scenario order', orderLocked: 'Marks already exist; changing the order only changes display order and run numbers.', orderAssigned: 'The order for {p} is assigned by ID and cannot be changed (only test IDs can choose)', eyeTracking: 'Eye-tracking file (if any)', technicalIssues: 'Technical issues',
       nextScenario1: 'Start scenario 1', checkinMissing: 'Please complete: {f}', checkinNeed: 'Check-in is not complete',
       stepCheckin: 'Check-in', stepDone: 'Finish', stepClosing: 'Closing interview', stepScenario: 'Scenario',
       statusTodo: 'Not started', statusMarked: 'Marked', statusNoMark: 'No mark', statusInvalid: 'Invalid', statusDone: 'Done', statusEarly: 'Ended early',
@@ -852,6 +853,7 @@
   });
 
   $('orderSelect').addEventListener('change', (e) => {
+    if (!isTestId(state.pid)) { e.target.value = defaultOrderFor(state.pid); return; }
     state.participant.scenario_order = e.target.value;
     ensureRuns();
     markParticipantDirty();
@@ -1052,7 +1054,17 @@
       const label = o.split('-').map((n) => { const s = scenarioByNumber(Number(n)); return s ? (lang === 'zh' ? s.name_zh : s.name_en) : n; }).join(' → ');
       return `<option value="${o}">${orderLetters(o)} · ${escapeHtml(label)}</option>`;
     }).join('');
+    // P01–P24 get the counterbalanced order assigned by their ID; only test IDs may pick one
+    const fixed = !isTestId(state.pid);
+    if (fixed && state.participant.scenario_order !== defaultOrderFor(state.pid)) {
+      state.participant.scenario_order = defaultOrderFor(state.pid);
+      ensureRuns();
+      markParticipantDirty();
+    }
     sel.value = state.participant.scenario_order || ORDERS[0];
+    sel.disabled = fixed;
+    $('orderAssigned').classList.toggle('hidden', !fixed);
+    $('orderAssigned').textContent = t('orderAssigned', { p: state.pid });
     const anyMarks = Object.values(state.marks).some((l) => l.length);
     $('orderWarn').classList.toggle('hidden', !anyMarks);
   }
