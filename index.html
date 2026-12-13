@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -307,19 +307,17 @@
   <!-- ===================================================================== -->
   <div id="markOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
     <button type="button" id="exitMarkBtn" tabindex="-1" onmousedown="event.preventDefault()" onclick="exitMarking()"
-      class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-900/90 text-slate-200 text-sm font-semibold hover:bg-slate-800 hover:border-slate-400">✕ 結束標記 · Exit</button>
+      class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-900/90 text-slate-200 text-sm font-semibold hover:bg-slate-800 hover:border-slate-400">✕ Exit</button>
     <div id="instrHeader" class="text-center pt-4 pb-2 px-4">
-      <div class="text-lg sm:text-xl font-semibold text-slate-100" data-q="instr" data-lang="zh"></div>
-      <div class="text-sm sm:text-base text-slate-400" data-q="instr" data-lang="en"></div>
+      <div class="text-lg sm:text-xl font-semibold text-slate-100" data-q="instr" data-lang="en"></div>
     </div>
     <div class="relative flex-1 min-h-0 flex items-center justify-center">
       <video id="participantVideo" class="w-full h-full object-contain" playsinline></video>
       <div id="overlayPrompt" class="absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-center px-6">
-        <div class="text-2xl sm:text-3xl font-bold text-white" data-q="ready" data-lang="zh"></div>
-        <div class="text-lg sm:text-xl text-slate-300 mt-1" data-q="ready" data-lang="en"></div>
+        <div class="text-2xl sm:text-3xl font-bold text-white" data-q="ready" data-lang="en"></div>
       </div>
-      <div id="markFlash" class="absolute top-8 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-extrabold px-10 py-4 rounded-2xl text-3xl sm:text-4xl shadow-2xl shadow-emerald-500/40 transition-opacity duration-150">✓ 已標記 · Marked</div>
-      <div id="pausedBadge" class="hidden absolute top-6 left-6 pointer-events-none bg-slate-900/90 border border-slate-600 text-slate-100 font-semibold px-4 py-1.5 rounded-full text-sm">⏸ <span data-q="paused" data-lang="zh"></span> · <span data-q="paused" data-lang="en"></span></div>
+      <div id="markFlash" class="absolute top-8 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none bg-emerald-500 text-slate-950 font-extrabold px-10 py-4 rounded-2xl text-3xl sm:text-4xl shadow-2xl shadow-emerald-500/40 transition-opacity duration-150">✓ Marked</div>
+      <div id="pausedBadge" class="hidden absolute top-6 left-6 pointer-events-none bg-slate-900/90 border border-slate-600 text-slate-100 font-semibold px-4 py-1.5 rounded-full text-sm">⏸ <span data-q="paused" data-lang="en"></span></div>
     </div>
 
     <!-- Timeline: drag to move through the video; every mark shows up as a pin that can be dragged -->
@@ -327,24 +325,22 @@
 
     <!-- While playing: what the participant can do -->
     <div id="playHint" class="text-center pt-2 pb-1 px-4">
-      <div class="text-sm text-slate-300" data-q="playHint" data-lang="zh"></div>
-      <div class="text-xs text-slate-500" data-q="playHint" data-lang="en"></div>
+      <div class="text-sm text-slate-300" data-q="playHint" data-lang="en"></div>
     </div>
 
     <!-- After the video: review and adjust marks (no numbers shown) -->
     <div id="reviewPanel" class="hidden px-4 sm:px-8 pt-3 pb-2 space-y-3 bg-slate-950 border-t border-slate-800">
       <div class="text-center">
-        <div class="text-base sm:text-lg font-semibold text-slate-100" data-q="review" data-lang="zh"></div>
-        <div class="text-xs sm:text-sm text-slate-400" data-q="review" data-lang="en"></div>
+        <div class="text-base sm:text-lg font-semibold text-slate-100" data-q="review" data-lang="en"></div>
       </div>
-      <div id="reviewEmpty" class="hidden text-center text-sm text-amber-300"><span data-q="noMarksYet" data-lang="zh"></span> · <span data-q="noMarksYet" data-lang="en"></span></div>
+      <div id="reviewEmpty" class="hidden text-center text-sm text-amber-300"><span data-q="noMarksYet" data-lang="en"></span></div>
       <div class="flex flex-wrap items-center justify-center gap-2">
-        <button type="button" class="btn btn-ghost" onclick="reviewTogglePlay()">▶ / ⏸ <span class="text-slate-400 text-xs">播放 Play · Space</span></button>
-        <button type="button" class="btn btn-ghost" onclick="reviewNudge(-0.1)">← <span class="text-slate-400 text-xs">往前 Earlier</span></button>
-        <button type="button" class="btn btn-ghost" onclick="reviewNudge(0.1)"><span class="text-slate-400 text-xs">往後 Later</span> →</button>
-        <button type="button" class="btn btn-ghost" onclick="reviewAdd()">＋ <span class="text-slate-400 text-xs">在目前畫面新增 Add here · A</span></button>
-        <button type="button" id="reviewDeleteBtn" class="btn btn-ghost !text-rose-300" onclick="reviewDelete()">✕ <span class="text-xs">刪除這個標記 Delete</span></button>
-        <button type="button" class="btn btn-go" onclick="confirmReview()">✓ 確認完成 Done · Enter</button>
+        <button type="button" class="btn btn-ghost" onclick="reviewTogglePlay()">▶ / ⏸ <span class="text-slate-400 text-xs">Play · Space</span></button>
+        <button type="button" class="btn btn-ghost" onclick="reviewNudge(-0.1)">← <span class="text-slate-400 text-xs">Earlier</span></button>
+        <button type="button" class="btn btn-ghost" onclick="reviewNudge(0.1)"><span class="text-slate-400 text-xs">Later</span> →</button>
+        <button type="button" class="btn btn-ghost" onclick="reviewAdd()">＋ <span class="text-slate-400 text-xs">Add here · A</span></button>
+        <button type="button" id="reviewDeleteBtn" class="btn btn-ghost !text-rose-300" onclick="reviewDelete()">✕ <span class="text-xs">Delete</span></button>
+        <button type="button" class="btn btn-go" onclick="confirmReview()">✓ Done · Enter</button>
       </div>
     </div>
   </div>
@@ -473,7 +469,7 @@
   // ===========================================================================
   // STATE
   // ===========================================================================
-  let lang = localStorage.getItem('carformer:lang') || 'zh';
+  let lang = localStorage.getItem('carformer:uiLang') || 'en';
   let user = null;
   let scenarios = DEFAULT_SCENARIOS.slice();
   const videoUrls = {};      // scenario → object URL (memory only)
@@ -574,7 +570,7 @@
   }
   function toggleLang() {
     lang = lang === 'zh' ? 'en' : 'zh';
-    localStorage.setItem('carformer:lang', lang);
+    localStorage.setItem('carformer:uiLang', lang);
     applyI18n();
   }
 
@@ -1287,6 +1283,7 @@
     $('reviewPanel').classList.add('hidden');
     $('pTimelineWrap').classList.add('hidden');
     $('pausedBadge').classList.add('hidden');
+    $('toastContainer').classList.add('hidden');   // researcher-language toasts stay off the participant screen
     overlay.classList.remove('hidden');   // covers the page; no browser full-screen (leaving it shrank the window)
   }
 
@@ -1338,6 +1335,7 @@
     marking.active = false;
     pv.pause();
     overlay.classList.add('hidden');
+    $('toastContainer').classList.remove('hidden');
     const sc = marking.scenario;
     const run = state.runs[sc];
     if (run && !(state.marks[sc] || []).length) {
@@ -1434,7 +1432,7 @@
   // Exit button / Esc: after the video it just confirms; while watching it asks first (marks so far are kept)
   function exitMarking() {
     if (!marking.active) return;
-    if (marking.phase === 'review' || confirm(t('exitConfirm'))) endMarking();
+    if (marking.phase === 'review' || confirm('Stop marking? Marks so far are kept.')) endMarking();   // participant-facing: English only
   }
 
 

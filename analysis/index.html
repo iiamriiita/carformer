@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -368,7 +368,7 @@
     }
   };
 
-  let lang = localStorage.getItem('carformer:lang') || 'zh';
+  let lang = localStorage.getItem('carformer:uiLang') || 'en';
   let user = null;
   let activeTab = 'overview';
   let includePilot = false;
@@ -1154,7 +1154,7 @@
     $('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
     render();
   }
-  function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('carformer:lang', lang); applyI18n(); }
+  function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('carformer:uiLang', lang); applyI18n(); }
 
   function setTab(name) {
     activeTab = name;
