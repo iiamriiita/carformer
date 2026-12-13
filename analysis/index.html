@@ -52,11 +52,13 @@
     table.sheet { width: max-content; min-width: 100%; }
     table.sheet th, table.sheet td { border-right: 1px solid #2b3a52; white-space: nowrap; vertical-align: middle; }
     table.sheet td { background: var(--surface-1); padding: 0.4rem 0.6rem; border-bottom: 1px solid #334155; }
-    table.sheet tr.clickable:hover td { background: #243147; }
+    /* only editable cells open the edit window */
+    table.sheet td.edit { cursor: pointer; position: relative; }
+    table.sheet td.edit:hover { background: #243147; box-shadow: inset 0 0 0 1px #338ced; }
+    table.sheet td.edit:hover::after { content: '✎'; position: absolute; right: .35rem; bottom: .2rem; font-size: .7rem; color: #7cb6f2; }
     table.sheet tbody.grp-start > tr:first-child > td { border-top: 2px solid #64748b; }
     /* one run = one <tbody>; run-level cells are merged (rowspan) across its marks */
     table.sheet td.merged { vertical-align: middle; }
-    table.sheet tbody.multi:hover td.merged { background: #243147; }
     table.sheet tr.sub > td { border-top: 1px dashed #3b4b63; }
     table.sheet .pin1, table.sheet .pin2 { position: sticky; z-index: 2; }
     table.sheet th.pin1, table.sheet th.pin2 { z-index: 4; }
@@ -314,9 +316,9 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點「訪談」、Q1、Q2、未標記原因、觀察備註、Notes、Run valid 或 Onset 的格子即可編輯（滑過會出現 ✎）。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
-      flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
+      clickToEdit: '點一下編輯', flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
       corrections: '修正', interviewTitle: '情境訪談（之後補填）', interviewPending: '訪談待補', kpiInterviewSub: '點此查看', pInterview: '訪談', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
@@ -343,9 +345,9 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
+      tableHint: 'Click an Interview, Q1, Q2, no-mark reason, observations, Notes, Run valid or Onset cell to edit it (✎ appears on hover). Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
-      flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
+      clickToEdit: 'Click to edit', flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
       corrections: 'Corrections', interviewTitle: 'Scenario interview (fill in afterwards)', interviewPending: 'Interview to fill', kpiInterviewSub: 'click to view', pInterview: 'Interview', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
@@ -686,21 +688,21 @@
       { k: 'cScenario', run: true, cls: 'pin2', v: (it, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
       { k: 'cRun', run: true, cls: 'num', v: (it) => it.run.run_number ?? '' },
       { k: 'cMarkNo', cls: 'num', v: (it) => (it.n > 1 ? `<span class="text-sky-300 font-semibold">${it.idx}</span><span class="text-slate-500"> / ${it.n}</span>` : it.idx ? '1' : '') },
-      { k: 'cOnset', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
+      { k: 'cOnset', run: true, edit: true, unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
       { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => sgn(it.delta) },
       { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
       { k: 'cFlag', v: (it, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
           : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>`
           : `<span class="text-xs text-slate-500">${esc(t(fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'))}</span>`) },
-      { k: 'pInterview', v: (it, s, st) => (itemInterviewPending(it) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
+      { k: 'pInterview', edit: true, v: (it, s, st) => (itemInterviewPending(it) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
-      { k: 'cQ1', cls: 'txt', text: (it) => it.q1 },
-      { k: 'cQ2', cls: 'txt', text: (it) => it.q2 },
-      { k: 'cNoMarkWhy', run: true, cls: 'txt', text: (it) => it.run.no_mark_why },
-      { k: 'cObs', run: true, cls: 'txt', text: (it) => it.run.conductor_observations },
-      { k: 'cValid', run: true, v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
-      { k: 'cNotes', run: true, cls: 'txt-sm', text: (it) => it.run.notes },
+      { k: 'cQ1', edit: true, cls: 'txt', text: (it) => it.q1 },
+      { k: 'cQ2', edit: true, cls: 'txt', text: (it) => it.q2 },
+      { k: 'cNoMarkWhy', run: true, edit: true, cls: 'txt', text: (it) => it.run.no_mark_why },
+      { k: 'cObs', run: true, edit: true, cls: 'txt', text: (it) => it.run.conductor_observations },
+      { k: 'cValid', run: true, edit: true, v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
+      { k: 'cNotes', run: true, edit: true, cls: 'txt-sm', text: (it) => it.run.notes },
       { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
       { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
       { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') }
@@ -714,10 +716,10 @@
         return `<tbody class="${cls}">` + g.map((it, j) => {
           const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
           const st = runStatus(it.run), fl = model.flags.get(it.key);
-          return `<tr class="clickable${j ? ' sub' : ''}" data-run="${esc(it.key)}">${cols.map((c) => {
+          return `<tr class="${j ? 'sub' : ''}" data-key="${esc(it.key)}">${cols.map((c) => {
             if (c.run && j) return '';
-            const attrs = c.run && span > 1 ? ` rowspan="${span}"` : '';
-            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}`;
+            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (c.edit ? ` data-run="${esc(it.key)}" title="${esc(t('clickToEdit'))}"` : '');
+            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${c.edit ? ' edit' : ''}`;
             if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
             return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
           }).join('')}</tr>`;
