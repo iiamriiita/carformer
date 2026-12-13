@@ -20,10 +20,6 @@
     }
   </script>
   <style>
-    .seg { padding: .3rem .75rem; color: #94a3b8; font-size: .75rem; }
-    .seg + .seg { border-left: 1px solid #334155; }
-    .seg:hover { color: #e2e8f0; }
-    .seg.active { background: #338ced; color: #fff; font-weight: 600; }
     :root {
       --surface-1: #1e293b;
       --text-primary: #f1f5f9;
@@ -169,11 +165,11 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
             <h2 class="text-base font-bold" data-i18n="summaryTitle"></h2>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-400" data-i18n="statMethod"></span>
-              <div id="methodSwitch" class="inline-flex rounded-lg border border-slate-700 overflow-hidden" role="group">
-                <button type="button" class="seg" data-method="first" data-i18n="methodFirst"></button>
-                <button type="button" class="seg" data-method="all" data-i18n="methodAll"></button>
-              </div>
+              <label for="methodSelect" class="text-xs text-slate-400" data-i18n="statMethod"></label>
+              <select id="methodSelect" class="field !w-auto !py-1.5 text-sm">
+                <option value="first" data-i18n="methodFirst"></option>
+                <option value="all" data-i18n="methodAll"></option>
+              </select>
             </div>
           </div>
           <p class="text-xs text-slate-400" data-i18n="summaryRule"></p>
@@ -400,7 +396,7 @@
   let user = null;
   let activeTab = 'overview';
   let includePilot = false;
-  let statMethod = localStorage.getItem('carformer:statMethod') === 'all' ? 'all' : 'first';   // 'first' = earliest mark per person (default), 'all' = every mark
+  let statMethod = 'first';   // 'first' = earliest mark per person (default), 'all' = every mark
   let lastLoaded = null;
   const data = { scenarios: FALLBACK_SCENARIOS.slice(), participants: [], runs: [], marks: [] };
   let model = null;   // derived view of data (see buildModel)
@@ -590,7 +586,7 @@
   }
 
   function renderSummary() {
-    document.querySelectorAll('#methodSwitch [data-method]').forEach((b) => { const on = b.dataset.method === statMethod; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    $('methodSelect').value = statMethod;
     $('methodHint').textContent = t(statMethod === 'all' ? 'methodAllHint' : 'methodFirstHint');
     const head = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'];
     const rows = model.summary.map((x) => `
@@ -1151,9 +1147,7 @@
   }
   document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('pilotToggle').addEventListener('change', (e) => { includePilot = e.target.checked; render(); });
-  document.querySelectorAll('#methodSwitch [data-method]').forEach((b) => b.addEventListener('click', () => {
-    statMethod = b.dataset.method; localStorage.setItem('carformer:statMethod', statMethod); render();
-  }));
+  $('methodSelect').addEventListener('change', (e) => { statMethod = e.target.value === 'all' ? 'all' : 'first'; render(); });
   document.querySelectorAll('input[name="delScope"]').forEach((x) => x.addEventListener('change', syncDelModal));
   $('delConfirm').addEventListener('input', syncDelModal);
   $('delGo').addEventListener('click', doDelete);
