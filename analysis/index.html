@@ -632,8 +632,7 @@
       { k: 'cId', cls: 'pin1 font-semibold', v: (r) => esc(r.participant_id) },
       { k: 'cScenario', cls: 'pin2', v: (r, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
       { k: 'cRun', cls: 'num', v: (r) => r.run_number ?? '' },
-      { k: 'cOnset', unit: true, cls: 'num', v: (r) => f2(r.event_onset_sec) + (r.onset_source === 'manual' ? '<span class="text-amber-300" title="manual">*</span>' : '') },
-      { k: 'cSrc', cls: 'text-xs text-slate-400', v: (r) => esc(r.onset_source ? (r.onset_source === 'manual' ? t('onsetSrcManual') : t('onsetSrcPreset')) : '') },
+      { k: 'cOnset', unit: true, cls: 'num', v: (r) => f2(r.event_onset_sec) },
       { k: 'cMarked', unit: true, cls: 'num', v: (r) => f2(r.marked_time_sec) },
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (r) => sgn(r.delta_sec) },
       { k: 'cStatus', v: (r, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
@@ -720,7 +719,7 @@
     $('mTitle').textContent = `${r.participant_id} · ${scFull(s)}`;
     $('mSub').textContent = `Run #${r.run_number ?? ''}${r.recording_file ? ` · ${r.recording_file}` : ''}`;
     const stat = (label, value, extra = '') => `<div class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><div class="text-[11px] text-slate-400">${esc(label)}</div><div class="font-mono font-semibold">${value}</div>${extra}</div>`;
-    $('mStats').innerHTML = stat(t('cOnset'), `${f2(r.event_onset_sec)} s`, r.onset_source ? `<div class="text-[11px] text-slate-500">${esc(r.onset_source === 'manual' ? t('onsetSrcManual') : t('onsetSrcPreset'))}</div>` : '')
+    $('mStats').innerHTML = stat(t('cOnset'), `${f2(r.event_onset_sec)} s`)
       + stat(t('cMarked'), `${f2(r.marked_time_sec)} s`) + stat('Δt', `${sgn(r.delta_sec)} s`)
       + stat(t('cStatus'), esc(statusLabel(runStatus(r))) + (fl.outlier ? ` · <span style="color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>` : ''));
     const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
@@ -770,7 +769,7 @@
     const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'All drives done (Y/N)', 'Scenario order',
       ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Technical issues']];
     const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
-      'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes (extra marks etc.)', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)', 'Onset source']];
+      'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes (extra marks etc.)', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)']];
     const overall = [['Participant ID', '您會希望助理依情境不同而在不同時間說話嗎？為什麼？\n如果所有情境都用同一個時間點呢？', '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', '其他']];
     const marks = [['Participant ID', 'Scenario', 'Mark #', 'Time (s)', 'Pressed at']];
 
@@ -784,14 +783,14 @@
       overall.push([pid, p.q3_timing_preference || '', p.q4_silent_moments || '', p.q5_other || '']);
       model.scenarios.forEach((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
-        if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0, '']); return; }
+        if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0]); return; }
         const fl = model.flags.get(r.id);
         const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
         const extra = ms.slice(1).map((m) => `${f2(m.time_sec)}s`).join(', ');
         const notes = [r.notes || '', extra ? `Extra marks: ${extra}` : ''].filter(Boolean).join(' | ');
         phase1.push([pid, s.scenario, r.run_number ?? '', val(r.event_onset_sec), val(r.marked_time_sec), val(r.delta_sec), r.no_moment_marked ? 'Y' : 'N',
           r.q1_why || '', r.q2_earlier_later || '', r.no_mark_why || '', r.conductor_observations || '', YN(r.run_valid), notes,
-          fl.used ? 1 : 0, fl.outlier ? 'Outlier' : '', fl.kept ? 1 : 0, fl.used ? r.delta_sec : 0, r.onset_source || '']);
+          fl.used ? 1 : 0, fl.outlier ? 'Outlier' : '', fl.kept ? 1 : 0, fl.used ? r.delta_sec : 0]);
         ms.forEach((m, i) => marks.push([pid, s.scenario, i + 1, m.time_sec, m.created_at]));
       });
     });
