@@ -62,13 +62,15 @@
     /* only editable cells open the edit window */
     table.sheet td.edit { cursor: pointer; position: relative; }
     table.sheet td.edit:hover { background: #243147; box-shadow: inset 0 0 0 1px #338ced; }
-    table.sheet td.editing, table.sheet td.editing:hover { background: #172235; box-shadow: inset 0 0 0 2px #338ced; cursor: default; }
+    /* hover: the whole round (all its mark rows + merged cells) gets slightly darker */
+    table.sheet tbody:hover > tr > td { background: #1b2537; }
+    table.sheet td.editing, table.sheet td.editing:hover, table.sheet tbody:hover > tr > td.editing { background: #172235; box-shadow: inset 0 0 0 2px #338ced; cursor: default; }
     table.sheet td.editing::after { content: none !important; }
     table.sheet td.editing .cell-edit { display: flex; flex-direction: column; gap: .4rem; }
     table.sheet td.editing textarea { width: 100%; min-width: 12rem; flex: 1 1 auto; min-height: 6rem; resize: vertical; white-space: pre-wrap; }
     table.sheet td.editing input { width: 7rem; }
     .btn-xs { padding: .2rem .6rem; font-size: .75rem; }
-    table.sheet td.edit:hover::after { content: '✎'; position: absolute; right: .35rem; bottom: .2rem; font-size: .7rem; color: #7cb6f2; }
+    table.sheet td.edit:hover::after { content: ''; position: absolute; right: .35rem; bottom: .3rem; width: .75rem; height: .75rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237cb6f2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center / contain no-repeat; }
     table.sheet tbody.grp-start > tr:first-child > td { border-top: 2px solid #64748b; }
     /* one run = one <tbody>; run-level cells are merged (rowspan) across its marks */
     table.sheet td.merged { vertical-align: middle; }
@@ -348,7 +350,7 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現 ✎），打完按儲存；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
@@ -380,7 +382,7 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (✎ on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
+      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       clickToEdit: 'Click to edit', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
