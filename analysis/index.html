@@ -739,7 +739,8 @@
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
       { k: 'cQ1', edit: 'q1', cls: 'txt', text: (it) => it.q1 },
       { k: 'cQ2', edit: 'q2', cls: 'txt', text: (it) => it.q2 },
-      { k: 'cNoMarkWhy', run: true, edit: 'no_mark_why', cls: 'txt', text: (it) => it.run.no_mark_why },
+      { k: 'cNoMarkWhy', run: true, edit: 'no_mark_why', editIf: (it) => runStatus(it.run) !== 'marked', cls: 'txt',
+        text: (it) => it.run.no_mark_why, locked: () => '<span class="text-slate-500">–</span>' },   // participant marked → nothing to explain
       { k: 'cObs', run: true, edit: 'conductor_observations', cls: 'txt', text: (it) => it.run.conductor_observations },
       { k: 'cValid', run: true, v: (it) => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-emerald-400" data-valid="${esc(it.run.id)}" ${it.run.run_valid ? 'checked' : ''} /><span class="${it.run.run_valid ? 'text-emerald-300' : 'text-rose-300'}">${it.run.run_valid ? 'Y' : 'N'}</span></label>` },
       { k: 'cNotes', run: true, edit: 'notes', cls: 'txt-sm', text: (it) => it.run.notes },
@@ -759,8 +760,10 @@
           const st = runStatus(it.run), fl = model.flags.get(it.key);
           return `<tr class="${j ? 'sub' : ''}" data-key="${esc(it.key)}">${cols.map((c) => {
             if (c.run && j) return '';
-            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (c.edit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '');
-            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${c.edit ? ' edit' : ''}`;
+            const canEdit = Boolean(c.edit) && (!c.editIf || c.editIf(it));
+            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (canEdit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '');
+            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${canEdit ? ' edit' : ''}`;
+            if (c.edit && !canEdit && c.locked) return `<td class="${k}"${attrs}>${c.locked(it)}</td>`;
             if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
             return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
           }).join('')}</tr>`;
