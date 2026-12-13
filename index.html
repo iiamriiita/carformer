@@ -116,13 +116,18 @@
     <!-- ===================================================================== -->
     <section id="screenStart" class="hidden max-w-xl mx-auto space-y-5">
       <div class="card space-y-4">
-        <h1 class="text-lg font-bold" data-i18n="startTitle"></h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-bold" data-i18n="startTitle"></h1>
+          <span class="relative group inline-flex">
+            <button type="button" class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-slate-500 text-slate-400 text-[11px] font-bold hover:border-sky-400 hover:text-sky-300 focus:outline-none focus:border-sky-400 focus:text-sky-300" aria-describedby="startHintTip" data-i18n-aria="startHintLabel">i</button>
+            <span id="startHintTip" role="tooltip" class="pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-72 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-xs leading-relaxed text-slate-300 shadow-xl" data-i18n="startHint"></span>
+          </span>
+        </div>
         <form id="startForm" class="flex gap-2">
           <input id="pidInput" class="field !text-base font-semibold uppercase" placeholder="P01" autocomplete="off" />
           <button type="submit" class="btn btn-primary shrink-0" data-i18n="startBtn"></button>
         </form>
         <p id="pidCheck" class="text-xs font-semibold min-h-[1rem]"></p>
-        <p class="text-xs text-slate-400" data-i18n="startHint"></p>
       </div>
       <div class="card">
         <div class="flex items-center justify-between mb-3">
@@ -396,7 +401,7 @@
     zh: {
       appSubtitle: '實驗頁 · 研究人員操作', navExperiment: '實驗頁', navHere: '目前所在頁面', navAnalysis: '分析頁', navAnalysisSub: '統計、補填訪談、匯出 Excel', signOut: '登出', signIn: '登入', password: '密碼',
       loginTitle: '研究人員登入', loginHint: '帳號由研究團隊在 Supabase 後台建立。',
-      startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者只有 P01–P24（輸入 5 或 p5 會自動變成 P05）。其他編號（例如 P00、T1）都會自動當成測試資料，不列入分析統計。輸入已存在的編號會載入資料繼續。', testBadge: '測試', pidTest: '{p}：不是 P01–P24，會當成測試資料', pidReal: '{p}：正式受測者',
+      startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者只有 P01–P24（輸入 5 或 p5 會自動變成 P05）。其他編號（例如 P00、T1）都會自動當成測試資料，不列入分析統計。輸入已存在的編號會載入資料繼續。', startHintLabel: '編號規則說明', testBadge: '測試', pidTest: '{p}：不是 P01–P24，會當成測試資料', pidReal: '{p}：正式受測者',
       recentTitle: '已建立的受測者', refresh: '重新整理', noRecent: '還沒有資料', completed: '已完成', inProgress: '進行中',
       switchParticipant: '換受測者', order: '情境順序',
       checkinTitle: '報到', sessionDate: '日期', startTime: '開始時間', consentSigned: '已簽同意書', recordingConsent: '同意錄影', practiceDone: '已完成所有駕駛',
@@ -430,7 +435,7 @@
     en: {
       appSubtitle: 'Experiment · operated by researchers', navExperiment: 'Experiment page', navHere: 'You are here', navAnalysis: 'Analysis page', navAnalysisSub: 'Stats, interviews, Excel export', signOut: 'Sign out', signIn: 'Sign in', password: 'Password',
       loginTitle: 'Researcher sign-in', loginHint: 'Accounts are created by the study team in the Supabase dashboard.',
-      startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Only P01–P24 are study participants (typing 5 or p5 becomes P05). Any other ID (e.g. P00, T1) is treated as test data and kept out of the statistics. An existing ID loads its saved data.', testBadge: 'Test', pidTest: '{p}: not P01–P24, saved as test data', pidReal: '{p}: study participant',
+      startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Only P01–P24 are study participants (typing 5 or p5 becomes P05). Any other ID (e.g. P00, T1) is treated as test data and kept out of the statistics. An existing ID loads its saved data.', startHintLabel: 'About participant IDs', testBadge: 'Test', pidTest: '{p}: not P01–P24, saved as test data', pidReal: '{p}: study participant',
       recentTitle: 'Participants so far', refresh: 'Refresh', noRecent: 'No data yet', completed: 'Completed', inProgress: 'In progress',
       switchParticipant: 'Switch participant', order: 'Order',
       checkinTitle: 'Check-in', sessionDate: 'Date', startTime: 'Start time', consentSigned: 'Consent signed', recordingConsent: 'Recording consent', practiceDone: 'All drives completed',
@@ -558,6 +563,7 @@
   // ===========================================================================
   function applyI18n() {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-q]').forEach((el) => { el.textContent = QUESTIONS[el.dataset.q][el.dataset.lang]; });
     $('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
