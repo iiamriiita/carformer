@@ -628,14 +628,26 @@
     const { data, error } = await sb.from('participants').select('participant_id, completed_at').order('participant_id');
     if (error) { box.textContent = /schema cache|does not exist/i.test(error.message) ? t('schemaMissing') : error.message; return; }
     if (!data.length) { box.innerHTML = `<span class="text-slate-500">${escapeHtml(t('noRecent'))}</span>`; return; }
+    // status comes from the rounds actually in the database (deleted rounds → not started / in progress)
+    const { data: runs, error: e2 } = await sb.from('runs').select('participant_id, run_valid, marked_time_sec, no_moment_marked');
+    if (e2) { box.textContent = e2.message; return; }
+    const nRuns = {}, nDone = {};
+    runs.forEach((r) => {
+      nRuns[r.participant_id] = (nRuns[r.participant_id] || 0) + 1;
+      if (!r.run_valid || r.marked_time_sec !== null || r.no_moment_marked) nDone[r.participant_id] = (nDone[r.participant_id] || 0) + 1;
+    });
+    const stateOf = (p) => (!nRuns[p.participant_id] ? 'notstarted' : p.completed_at ? ((nDone[p.participant_id] || 0) >= 3 ? 'done' : 'early') : 'progress');
+    const label = { notstarted: t('statusTodo'), progress: t('inProgress'), early: t('statusEarly'), done: t('completed') };
+    const tone = { notstarted: 'border-slate-600 text-slate-400 bg-slate-900', progress: 'border-sky-500/40 text-sky-300 bg-sky-500/10', early: 'border-amber-500/40 text-amber-300 bg-amber-500/10', done: 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' };
     box.innerHTML = '';
     data.sort((a, b) => (isTestId(a.participant_id) - isTestId(b.participant_id)) || a.participant_id.localeCompare(b.participant_id, undefined, { numeric: true }));
     data.forEach((p) => {
       const b = document.createElement('button');
       b.type = 'button';
       const test = isTestId(p.participant_id);
-      b.className = `px-2.5 py-1 rounded-md border ${test ? 'border-slate-600 text-slate-400 bg-slate-900 border-dashed' : p.completed_at ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' : 'border-amber-500/40 text-amber-300 bg-amber-500/10'}`;
-      b.textContent = `${p.participant_id} · ${test ? t('testBadge') + ' · ' : ''}${p.completed_at ? t('completed') : t('inProgress')}`;
+      const st = stateOf(p);
+      b.className = `px-2.5 py-1 rounded-md border ${tone[st]} ${test ? 'border-dashed' : ''}`;
+      b.textContent = `${p.participant_id} · ${test ? t('testBadge') + ' · ' : ''}${label[st]}`;
       b.onclick = () => openParticipant(p.participant_id);
       box.appendChild(b);
     });
