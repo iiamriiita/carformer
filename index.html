@@ -121,6 +121,7 @@
           <input id="pidInput" class="field !text-base font-semibold uppercase" placeholder="P01" autocomplete="off" />
           <button type="submit" class="btn btn-primary shrink-0" data-i18n="startBtn"></button>
         </form>
+        <p id="pidCheck" class="text-xs font-semibold min-h-[1rem]"></p>
         <p class="text-xs text-slate-400" data-i18n="startHint"></p>
       </div>
       <div class="card">
@@ -140,6 +141,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <span id="sessionPid" class="text-2xl font-bold"></span>
+          <span id="sessionTestBadge" class="hidden px-2 py-0.5 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-300 text-xs font-semibold" data-i18n="testBadge"></span>
           <span id="sessionOrder" class="text-xs text-slate-400"></span>
         </div>
         <button type="button" class="btn btn-ghost !text-xs" onclick="closeParticipant()" data-i18n="switchParticipant"></button>
@@ -395,7 +397,7 @@
     zh: {
       appSubtitle: '實驗頁 · 研究人員操作', navExperiment: '實驗頁', navHere: '目前所在頁面', navAnalysis: '分析頁', navAnalysisSub: '統計、補填訪談、匯出 Excel', signOut: '登出', signIn: '登入', password: '密碼',
       loginTitle: '研究人員登入', loginHint: '帳號由研究團隊在 Supabase 後台建立。',
-      startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者用 P01–P24，試做用 P00。已存在的編號會載入之前的資料，可以接著做。',
+      startTitle: '輸入受測者編號開始', startBtn: '開始 / 繼續', startHint: '正式受測者只有 P01–P24（輸入 5 或 p5 會自動變成 P05）。其他編號（例如 P00、T1）都會自動當成測試資料，不列入分析統計。輸入已存在的編號會載入資料繼續。', testBadge: '測試', pidTest: '{p}：不是 P01–P24，會當成測試資料', pidReal: '{p}：正式受測者',
       recentTitle: '已建立的受測者', refresh: '重新整理', noRecent: '還沒有資料', completed: '已完成', inProgress: '進行中',
       switchParticipant: '換受測者', order: '情境順序',
       checkinTitle: '報到', sessionDate: '日期', startTime: '開始時間', consentSigned: '已簽同意書', recordingConsent: '同意錄影', practiceDone: '已完成所有駕駛',
@@ -429,7 +431,7 @@
     en: {
       appSubtitle: 'Experiment · operated by researchers', navExperiment: 'Experiment page', navHere: 'You are here', navAnalysis: 'Analysis page', navAnalysisSub: 'Stats, interviews, Excel export', signOut: 'Sign out', signIn: 'Sign in', password: 'Password',
       loginTitle: 'Researcher sign-in', loginHint: 'Accounts are created by the study team in the Supabase dashboard.',
-      startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Use P01–P24 for participants and P00 for pilots. An existing ID loads its saved data so you can continue.',
+      startTitle: 'Enter a participant ID to begin', startBtn: 'Start / Resume', startHint: 'Only P01–P24 are study participants (typing 5 or p5 becomes P05). Any other ID (e.g. P00, T1) is treated as test data and kept out of the statistics. An existing ID loads its saved data.', testBadge: 'Test', pidTest: '{p}: not P01–P24, saved as test data', pidReal: '{p}: study participant',
       recentTitle: 'Participants so far', refresh: 'Refresh', noRecent: 'No data yet', completed: 'Completed', inProgress: 'In progress',
       switchParticipant: 'Switch participant', order: 'Order',
       checkinTitle: 'Check-in', sessionDate: 'Date', startTime: 'Start time', consentSigned: 'Consent signed', recordingConsent: 'Recording consent', practiceDone: 'All drives completed',
@@ -518,6 +520,15 @@
   function nowTimeStr() {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  // Only P01–P24 are study participants; any other ID is test data (kept out of the statistics)
+  const isTestId = (pid) => !/^P(0[1-9]|1\d|2[0-4])$/.test(pid || '');
+  function normalizePid(raw) {
+    const v = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    const m = /^P?(\d{1,2})$/.exec(v);
+    if (m && Number(m[1]) >= 1 && Number(m[1]) <= 24) return `P${String(Number(m[1])).padStart(2, '0')}`;
+    return v;
   }
 
   function defaultOrderFor(pid) {
@@ -613,11 +624,13 @@
     if (error) { box.textContent = /schema cache|does not exist/i.test(error.message) ? t('schemaMissing') : error.message; return; }
     if (!data.length) { box.innerHTML = `<span class="text-slate-500">${escapeHtml(t('noRecent'))}</span>`; return; }
     box.innerHTML = '';
+    data.sort((a, b) => (isTestId(a.participant_id) - isTestId(b.participant_id)) || a.participant_id.localeCompare(b.participant_id, undefined, { numeric: true }));
     data.forEach((p) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `px-2.5 py-1 rounded-md border ${p.completed_at ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' : 'border-amber-500/40 text-amber-300 bg-amber-500/10'}`;
-      b.textContent = `${p.participant_id} · ${p.completed_at ? t('completed') : t('inProgress')}`;
+      const test = isTestId(p.participant_id);
+      b.className = `px-2.5 py-1 rounded-md border ${test ? 'border-slate-600 text-slate-400 bg-slate-900 border-dashed' : p.completed_at ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' : 'border-amber-500/40 text-amber-300 bg-amber-500/10'}`;
+      b.textContent = `${p.participant_id} · ${test ? t('testBadge') + ' · ' : ''}${p.completed_at ? t('completed') : t('inProgress')}`;
       b.onclick = () => openParticipant(p.participant_id);
       box.appendChild(b);
     });
@@ -628,9 +641,18 @@
   // ===========================================================================
   $('startForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const pid = $('pidInput').value.trim().toUpperCase();
+    const pid = normalizePid($('pidInput').value);
     if (pid) openParticipant(pid);
   });
+  $('pidInput').addEventListener('input', renderPidCheck);
+  function renderPidCheck() {
+    const raw = $('pidInput').value.trim();
+    const pid = normalizePid(raw);
+    const el = $('pidCheck');
+    if (!raw) { el.textContent = ''; return; }
+    el.textContent = isTestId(pid) ? t('pidTest', { p: pid }) : t('pidReal', { p: pid });
+    el.className = `text-xs font-semibold min-h-[1rem] ${isTestId(pid) ? 'text-amber-300' : 'text-emerald-300'}`;
+  }
 
   function backupKey(pid) { return `carformer2:${pid}`; }
 
@@ -948,6 +970,7 @@
   function renderSession() {
     if (!state.participant) return;
     $('sessionPid').textContent = state.pid;
+    $('sessionTestBadge').classList.toggle('hidden', !isTestId(state.pid));
     const names = orderedScenarios().map((s) => `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`).join(' → ');
     $('sessionOrder').textContent = `${t('order')}: ${names}`;
     renderStepper();

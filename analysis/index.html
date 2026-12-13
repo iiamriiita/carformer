@@ -279,7 +279,7 @@
     zh: {
       appSubtitle: '分析頁 · 研究團隊', navExperiment: '實驗頁', navExperimentSub: '進行實驗、受測者標記', navAnalysis: '分析頁', navAnalysisSub: '目前所在頁面', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
       tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者',
-      includePilot: '包含試做資料（P00 等）',
+      includePilot: '包含測試資料（P01–P24 以外的編號）', testBadge: '測試',
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
@@ -304,7 +304,7 @@
     en: {
       appSubtitle: 'Analysis · study team', navExperiment: 'Experiment page', navExperimentSub: 'Run sessions and participant marking', navAnalysis: 'Analysis page', navAnalysisSub: 'You are here', refresh: 'Refresh', exportXlsx: 'Export Excel', exportCsv: 'Export CSV', signOut: 'Sign out', signIn: 'Sign in', password: 'Password', loginTitle: 'Researcher sign-in',
       tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants',
-      includePilot: 'Include pilot data (P00 etc.)',
+      includePilot: 'Include test data (IDs other than P01–P24)', testBadge: 'Test',
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
@@ -347,7 +347,8 @@
   const sgn = (v) => isNum(v) ? `${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}` : '—';
   const scName = (s) => lang === 'zh' ? s.name_zh : s.name_en;
   const scFull = (s) => lang === 'zh' ? `${s.name_zh} · ${s.name_en}` : s.name_en;
-  const isPilot = (pid) => !/^P\d+$/i.test(pid) || /^P0+$/i.test(pid);
+  // Only P01–P24 are study participants; every other ID is test data
+  const isPilot = (pid) => !/^P(0[1-9]|1\d|2[0-4])$/.test(pid);
 
   function showToast(message, type = 'info') {
     const colors = { info: 'border-sky-400 text-slate-100', success: 'border-emerald-400 text-emerald-300', error: 'border-rose-500 text-rose-300' };
@@ -598,7 +599,7 @@
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
       }).join('');
       const done = !p ? '' : p.completed_at ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : `<span class="text-sky-300">${esc(t('inProgress'))}</span>`;
-      return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold">${esc(pid)}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
+      return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
   }
@@ -799,7 +800,7 @@
       ['Scenario', 'n (used)', 'Mean Δt (s)', 'SD (s)', 'Lower limit (mean − 2 SD)', 'Upper limit (mean + 2 SD)', 'n outliers', 'n kept', 'Final mean Δt (s) → Phase 2 timing', 'Final SD (s)', 'n no moment marked'],
       ...model.summary.map((x) => [x.s.scenario, x.n, r2(x.mean), r2(x.sd), r2(x.lower), r2(x.upper), x.nOutliers, x.nKept, r2(x.finalMean), r2(x.finalSd), x.nNoMark]),
       [], ['Limits use mean ± 2 SD of all used rows. With fewer than 2 rows, SD and limits stay empty and no outliers are flagged.'],
-      [`Exported ${new Date().toISOString()} · pilot data ${includePilot ? 'included' : 'excluded'}`]];
+      [`Exported ${new Date().toISOString()} · test data ${includePilot ? 'included' : 'excluded'}`]];
     return { orderSheet, sessions, phase1, overall, summary, marks };
   }
 
