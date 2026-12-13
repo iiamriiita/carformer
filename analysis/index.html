@@ -565,7 +565,7 @@
   const statusLabel = (st) => ({ marked: t('stMarked'), nomark: t('stNoMark'), invalid: t('stInvalid'), todo: t('stTodo'), notstarted: t('stNotStarted') })[st];
 
   function renderKpis() {
-    const real = model.pids.filter((p) => model.pMap.has(p));
+    const real = model.pids.filter(hasRuns);   // started = at least one round in the database
     const done = model.runs.filter((r) => ['marked', 'nomark'].includes(runStatus(r))).length;
     const planned = model.pids.length * 3;
     const items = [
@@ -681,7 +681,7 @@
       const order = orderedScenariosFor(pid);
       const cells = model.scenarios.map((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
-        const st = !p ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
+        const st = !hasRuns(pid) ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
         const its = r ? model.itemsByRun.get(r.id) || [] : [];
         const anyOut = its.some((it) => model.flags.get(it.key).outlier);
         const pos = order.findIndex((x) => x.scenario === s.scenario) + 1;
@@ -693,7 +693,7 @@
       }).join('');
       const ss = sessionState(pid);
       const done = ss === 'done' ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : ss === 'early' ? `<span class="text-amber-300">! ${esc(t('endedEarly'))}</span>` : ss ? `<span class="text-sky-300">${esc(t('inProgress'))}</span>` : '';
-      return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
+      return `<tr class="${hasRuns(pid) ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
   }
@@ -792,10 +792,11 @@
     if (st === 'nomark') return !String(it.run.no_mark_why || '').trim();
     return false;
   }
+  function hasRuns(pid) { return model.runs.some((r) => r.participant_id === pid); }
   // Completed only when the session was finished AND all three scenarios have a result (marked / no mark / invalid)
   function sessionState(pid) {
     const p = model.pMap.get(pid);
-    if (!p) return '';
+    if (!p || !hasRuns(pid)) return '';   // no rounds left (e.g. deleted) → not started
     const allDone = model.scenarios.every((s) => runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'notstarted' && runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'todo');
     return p.completed_at ? (allDone ? 'done' : 'early') : 'progress';
   }
