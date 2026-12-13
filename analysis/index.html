@@ -20,6 +20,10 @@
     }
   </script>
   <style>
+    .seg { padding: .3rem .75rem; color: #94a3b8; font-size: .75rem; }
+    .seg + .seg { border-left: 1px solid #334155; }
+    .seg:hover { color: #e2e8f0; }
+    .seg.active { background: #338ced; color: #fff; font-weight: 600; }
     :root {
       --surface-1: #1e293b;
       --text-primary: #f1f5f9;
@@ -141,13 +145,23 @@
         <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
 
         <div class="card">
-          <h2 class="text-base font-bold mb-1" data-i18n="summaryTitle"></h2>
-          <p class="text-xs text-slate-400 mb-3" data-i18n="summaryRule"></p>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
+            <h2 class="text-base font-bold" data-i18n="summaryTitle"></h2>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400" data-i18n="statMethod"></span>
+              <div id="methodSwitch" class="inline-flex rounded-lg border border-slate-700 overflow-hidden" role="group">
+                <button type="button" class="seg" data-method="first" data-i18n="methodFirst"></button>
+                <button type="button" class="seg" data-method="all" data-i18n="methodAll"></button>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400" data-i18n="summaryRule"></p>
+          <p class="text-xs text-sky-300/90 mb-3" id="methodHint"></p>
           <div class="overflow-x-auto"><table class="data" id="summaryTable"></table></div>
         </div>
 
         <div class="card">
-          <h2 class="text-base font-bold mb-1" data-i18n="chartTitle"></h2>
+          <h2 class="text-base font-bold mb-1" id="chartTitleEl"></h2>
           <div id="chartLegend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300 mb-2"></div>
           <div id="chart" class="w-full"></div>
         </div>
@@ -283,6 +297,10 @@
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
+      statMethod: '計算方式', methodFirst: '每人第一個標記', methodAll: '所有標記',
+      methodFirstHint: '目前：每位受測者在每個情境只取最早的一個標記（一人一筆）。其他標記仍會列在資料表，但不納入統計。',
+      methodAllHint: '目前：每個標記各算一筆；同一位受測者在同一情境標了兩次就算兩筆。',
+      chartTitleAll: 'Δt 分佈：每個點是一個標記（秒，事件發生 = 0）', markOf: '標記 {i} / {n}', flagNotFirst: '非第一個標記', saveMarkFailed: '標記的訪談存不進去：{e}（請先在 Supabase 重新執行 supabase/schema.sql）',
       summaryRule: '與 Excel Summary 同規則：只算有效且有 Δt 的 run；超出該情境 mean ± 2 SD 為離群值（少於 2 筆不判定），Final mean 排除離群值。',
       sScenario: '情境', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: '下限 (−2 SD)', sUpper: '上限 (+2 SD)', sOut: '離群值', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: '未標記',
       chartTitle: 'Δt 分佈：每個點是一位受測者（秒，事件發生 = 0）',
@@ -293,7 +311,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點任一列可補填訪談、改為無效或修正事件時間。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarks: '全部標記 (s)', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
@@ -308,6 +326,10 @@
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
+      statMethod: 'Method', methodFirst: 'First mark per person', methodAll: 'All marks',
+      methodFirstHint: 'Now: only each participant\'s earliest mark per scenario counts (one row per person). Other marks stay in the data table but are left out of the statistics.',
+      methodAllHint: 'Now: every mark counts as its own row; two marks by one participant in one scenario count twice.',
+      chartTitleAll: 'Δt distribution: each dot is one mark (seconds, event = 0)', markOf: 'Mark {i} / {n}', flagNotFirst: 'not first mark', saveMarkFailed: 'Could not save the mark interview: {e} (re-run supabase/schema.sql in Supabase first)',
       summaryRule: 'Same rules as the Excel Summary: valid runs with a Δt only; outside mean ± 2 SD of the scenario = outlier (not flagged with fewer than 2 runs); Final mean excludes outliers.',
       sScenario: 'Scenario', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: 'Lower (−2 SD)', sUpper: 'Upper (+2 SD)', sOut: 'Outliers', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: 'No mark',
       chartTitle: 'Δt distribution: one dot per participant (seconds, event onset = 0)',
@@ -318,7 +340,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a row to fill in the interview, mark it invalid or correct the event onset. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarks: 'All marks (s)', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
@@ -332,6 +354,7 @@
   let user = null;
   let activeTab = 'overview';
   let includePilot = false;
+  let statMethod = localStorage.getItem('carformer:statMethod') === 'all' ? 'all' : 'first';   // 'first' = earliest mark per person (default), 'all' = every mark
   let lastLoaded = null;
   const data = { scenarios: FALLBACK_SCENARIOS.slice(), participants: [], runs: [], marks: [] };
   let model = null;   // derived view of data (see buildModel)
@@ -413,6 +436,22 @@
     return 'todo';
   }
 
+  // One analysis row per mark: a run with two marks becomes two rows (each with its own Δt and Q1/Q2).
+  // Runs without marks (no moment, invalid, unfinished) stay one row. Key: run id for the first row, "runId#k" for later marks.
+  function itemsForRun(r, ms) {
+    const sorted = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
+    const d = (tm) => (isNum(tm) && isNum(r.event_onset_sec) ? Math.round((tm - r.event_onset_sec) * 100) / 100 : null);
+    if (!sorted.length) {
+      const has = isNum(r.marked_time_sec);
+      return [{ key: r.id, run: r, mark: null, idx: has ? 1 : 0, n: has ? 1 : 0, time: r.marked_time_sec, delta: r.delta_sec, q1: r.q1_why || '', q2: r.q2_earlier_later || '' }];
+    }
+    return sorted.map((m, i) => ({
+      key: i ? `${r.id}#${i + 1}` : r.id, run: r, mark: m, idx: i + 1, n: sorted.length, time: m.time_sec, delta: d(m.time_sec),
+      // the first mark falls back to the run-level answers (data from before marks had their own Q1/Q2)
+      q1: m.q1_why || (i === 0 ? r.q1_why || '' : ''), q2: m.q2_earlier_later || (i === 0 ? r.q2_earlier_later || '' : '')
+    }));
+  }
+
   function buildModel() {
     const scenarios = data.scenarios.slice().sort((a, b) => a.scenario_number - b.scenario_number);
     const pMap = new Map(data.participants.map((p) => [p.participant_id, p]));
@@ -423,30 +462,40 @@
     const runByKey = new Map(runs.map((r) => [`${r.participant_id}|${r.scenario}`, r]));
     const marksByRun = new Map();
     data.marks.forEach((m) => { if (!marksByRun.has(m.run_id)) marksByRun.set(m.run_id, []); marksByRun.get(m.run_id).push(m); });
+    const scNum = (sc) => (scenarios.find((s) => s.scenario === sc) || {}).scenario_number || 0;
+    const items = runs.slice().sort((a, b) => a.participant_id.localeCompare(b.participant_id, undefined, { numeric: true }) || scNum(a.scenario) - scNum(b.scenario))
+      .flatMap((r) => itemsForRun(r, marksByRun.get(r.id)));
+    const itemByKey = new Map(items.map((it) => [it.key, it]));
+    const itemsByRun = new Map();
+    items.forEach((it) => { if (!itemsByRun.has(it.run.id)) itemsByRun.set(it.run.id, []); itemsByRun.get(it.run.id).push(it); });
 
-    const flags = new Map();   // run.id → { used, outlier, kept }
+    // Rows that enter the statistics depend on the chosen method
+    const eligible = (it) => it.run.run_valid && !it.run.no_moment_marked && isNum(it.delta) && it.idx >= 1 && (statMethod === 'all' || it.idx === 1);
+    const flags = new Map();   // item.key → { used, outlier, kept, notFirst }
     const summary = scenarios.map((s) => {
       const sRuns = runs.filter((r) => r.scenario === s.scenario);
-      const used = sRuns.filter((r) => r.run_valid && isNum(r.delta_sec) && !r.no_moment_marked);
-      const vals = used.map((r) => r.delta_sec);
+      const used = items.filter((it) => it.run.scenario === s.scenario && eligible(it));
+      const vals = used.map((it) => it.delta);
       const n = vals.length;
       const m = n ? mean(vals) : null;
       const sd = sdSample(vals);
       const lower = sd !== null ? m - 2 * sd : null;
       const upper = sd !== null ? m + 2 * sd : null;
-      used.forEach((r) => {
-        const outlier = sd !== null && (r.delta_sec < lower || r.delta_sec > upper);
-        flags.set(r.id, { used: true, outlier, kept: !outlier });
+      used.forEach((it) => {
+        const outlier = sd !== null && (it.delta < lower || it.delta > upper);
+        flags.set(it.key, { used: true, outlier, kept: !outlier });
       });
-      const keptVals = used.filter((r) => flags.get(r.id).kept).map((r) => r.delta_sec);
+      const keptVals = used.filter((it) => flags.get(it.key).kept).map((it) => it.delta);
       return {
         s, n, mean: m, sd, lower, upper, nOutliers: n - keptVals.length, nKept: keptVals.length,
         finalMean: keptVals.length ? mean(keptVals) : null, finalSd: sdSample(keptVals),
         nNoMark: sRuns.filter((r) => r.run_valid && r.no_moment_marked).length
       };
     });
-    runs.forEach((r) => { if (!flags.has(r.id)) flags.set(r.id, { used: false, outlier: false, kept: false }); });
-    return { scenarios, pMap, pids, runs, runByKey, marksByRun, flags, summary };
+    items.forEach((it) => {
+      if (!flags.has(it.key)) flags.set(it.key, { used: false, outlier: false, kept: false, notFirst: statMethod === 'first' && it.idx > 1 && it.run.run_valid && isNum(it.delta) });
+    });
+    return { scenarios, pMap, pids, runs, runByKey, marksByRun, items, itemByKey, itemsByRun, flags, summary };
   }
 
   function orderedScenariosFor(pid) {
@@ -485,7 +534,7 @@
       { label: t('kpiRuns'), value: done, sub: t('kpiOf', { n: planned }) },
       { label: t('kpiNoMark'), value: model.runs.filter((r) => runStatus(r) === 'nomark').length, sub: '' },
       { label: t('kpiInvalid'), value: model.runs.filter((r) => runStatus(r) === 'invalid').length, sub: '' },
-      { label: t('interviewPending'), value: model.runs.filter(runInterviewPending).length + model.pids.filter((p) => overallPending(model.pMap.get(p))).length, sub: t('kpiInterviewSub'), go: 'interview' }
+      { label: t('interviewPending'), value: model.items.filter(itemInterviewPending).length + model.pids.filter((p) => overallPending(model.pMap.get(p))).length, sub: t('kpiInterviewSub'), go: 'interview' }
     ];
     $('kpis').innerHTML = items.map((k) => `
       <div class="card !py-3 ${k.go ? 'cursor-pointer hover:border-amber-400/60' : ''}" ${k.go ? 'data-go="interview"' : ''}>
@@ -495,6 +544,8 @@
   }
 
   function renderSummary() {
+    document.querySelectorAll('#methodSwitch [data-method]').forEach((b) => { const on = b.dataset.method === statMethod; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    $('methodHint').textContent = t(statMethod === 'all' ? 'methodAllHint' : 'methodFirstHint');
     const head = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'];
     const rows = model.summary.map((x) => `
       <tr>
@@ -524,13 +575,14 @@
       <span class="inline-flex items-center gap-1.5"><svg width="18" height="12"><rect x="0" y="1" width="18" height="10" rx="2" fill="var(--band)"/></svg>${esc(t('legBand'))}</span>
       <span class="inline-flex items-center gap-1.5"><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="var(--text-primary)" stroke-width="2"/></svg>${esc(t('legFinal'))}</span>`;
     const box = $('chart');
-    const usedRuns = model.runs.filter((r) => model.flags.get(r.id).used);
-    if (!usedRuns.length) { box.innerHTML = `<div class="text-sm text-slate-500 py-8 text-center">${esc(t('noData'))}</div>`; return; }
+    $('chartTitleEl').textContent = t(statMethod === 'all' ? 'chartTitleAll' : 'chartTitle');
+    const usedItems = model.items.filter((it) => model.flags.get(it.key).used);
+    if (!usedItems.length) { box.innerHTML = `<div class="text-sm text-slate-500 py-8 text-center">${esc(t('noData'))}</div>`; return; }
 
     const W = Math.max(520, box.clientWidth || 900);
     const labelW = 170, statW = 150, padT = 8, rowH = 76, axisH = 46;
     const plotW = W - labelW - statW - 16;
-    const values = usedRuns.map((r) => r.delta_sec);
+    const values = usedItems.map((it) => it.delta);
     model.summary.forEach((x) => { if (isNum(x.lower)) values.push(x.lower, x.upper); });
     const ticks = niceTicks(Math.min(0, ...values), Math.max(0, ...values), 6);
     const lo = ticks[0], hi = ticks.at(-1);
@@ -556,18 +608,18 @@
         const bx = X(Math.max(lo, x.lower)), bw = X(Math.min(hi, x.upper)) - bx;
         svg += `<rect x="${bx}" y="${yc - 22}" width="${bw}" height="44" rx="4" fill="var(--band)"/>`;
       }
-      const rRuns = model.runs.filter((r) => r.scenario === x.s.scenario && model.flags.get(r.id).used);
-      rRuns.forEach((r) => {
-        const fl = model.flags.get(r.id);
-        const cx = X(r.delta_sec), cy = yc + (hash(r.id) - 0.5) * 30;
-        const tipIdx = tips.push(`<div class="font-semibold">${esc(r.participant_id)} · ${esc(scName(x.s))}</div>
-          <div class="font-mono">Δt ${sgn(r.delta_sec)} s</div>
+      const rItems = usedItems.filter((it) => it.run.scenario === x.s.scenario);
+      rItems.forEach((it) => {
+        const r = it.run, fl = model.flags.get(it.key);
+        const cx = X(it.delta), cy = yc + (hash(it.key) - 0.5) * 30;
+        const tipIdx = tips.push(`<div class="font-semibold">${esc(r.participant_id)} · ${esc(scName(x.s))}${it.n > 1 ? ` · ${esc(t('markOf', { i: it.idx, n: it.n }))}` : ''}</div>
+          <div class="font-mono">Δt ${sgn(it.delta)} s</div>
           ${fl.outlier ? `<div style="color:var(--status-critical)">✕ ${esc(t('legOut'))}</div>` : ''}
-          ${r.q1_why ? `<div class="text-slate-400 mt-1">${esc(r.q1_why.slice(0, 140))}${r.q1_why.length > 140 ? '…' : ''}</div>` : ''}`) - 1;
+          ${it.q1 ? `<div class="text-slate-400 mt-1">${esc(it.q1.slice(0, 140))}${it.q1.length > 140 ? '…' : ''}</div>` : ''}`) - 1;
         svg += fl.outlier
           ? `<circle cx="${cx}" cy="${cy}" r="5" fill="none" stroke="var(--status-critical)" stroke-width="2"/>`
           : `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
-        svg += `<circle cx="${cx}" cy="${cy}" r="10" fill="transparent" data-tip="${tipIdx}" data-run="${r.id}" style="cursor:pointer"/>`;
+        svg += `<circle cx="${cx}" cy="${cy}" r="10" fill="transparent" data-tip="${tipIdx}" data-run="${esc(it.key)}" style="cursor:pointer"/>`;
       });
       if (isNum(x.finalMean)) {
         svg += `<line x1="${X(x.finalMean)}" x2="${X(x.finalMean)}" y1="${yc - 26}" y2="${yc + 26}" stroke="var(--text-primary)" stroke-width="2"/>`;
@@ -591,10 +643,12 @@
       const cells = model.scenarios.map((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
         const st = !p ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
-        const fl = r ? model.flags.get(r.id) : null;
+        const its = r ? model.itemsByRun.get(r.id) || [] : [];
+        const anyOut = its.some((it) => model.flags.get(it.key).outlier);
         const pos = order.findIndex((x) => x.scenario === s.scenario) + 1;
-        const extra = st === 'marked' ? ` <span class="font-mono">${sgn(r.delta_sec)}</span>${fl && fl.outlier ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
-        return `<td ${r ? `data-run="${r.id}" class="cursor-pointer"` : ''}>
+        const more = its.length > 1 ? ` <span class="text-[10px] text-sky-300" title="${esc(its.map((it) => `#${it.idx} ${sgn(it.delta)} s`).join(' · '))}">+${its.length - 1}</span>` : '';
+        const extra = st === 'marked' ? ` <span class="font-mono">${sgn(its.length ? its[0].delta : r.delta_sec)}</span>${more}${anyOut ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
+        return `<td ${r ? `data-run="${esc(r.id)}" class="cursor-pointer"` : ''}>
           <div class="flex items-center gap-2"><span class="order-dot" title="${esc(t('orderTitle', { n: pos }))}">${pos || ''}</span>
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
       }).join('');
@@ -614,51 +668,47 @@
     $('fStatus').value = stV;
   }
 
-  function sortedRuns() {
-    return model.runs.slice().sort((a, b) => a.participant_id.localeCompare(b.participant_id, undefined, { numeric: true })
-      || (model.scenarios.find((s) => s.scenario === a.scenario).scenario_number - model.scenarios.find((s) => s.scenario === b.scenario).scenario_number));
-  }
-
   function renderRunsTable() {
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const term = $('fSearch').value.trim();
-    const hit = (r) => !term || [r.q1_why, r.q2_earlier_later, r.no_mark_why, r.conductor_observations, r.notes, r.recording_file].some((v) => String(v || '').toLowerCase().includes(term.toLowerCase()));
-    const rows = sortedRuns().filter((r) => (!fs || r.scenario === fs)
-      && (!fp || r.participant_id.toUpperCase().includes(fp)) && hit(r)
-      && (!fst || (fst === 'outlier' ? model.flags.get(r.id).outlier : fst === 'interview' ? runInterviewPending(r) : runStatus(r) === fst)));
+    const hit = (it) => !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file].some((v) => String(v || '').toLowerCase().includes(term.toLowerCase()));
+    const rows = model.items.filter((it) => (!fs || it.run.scenario === fs)
+      && (!fp || it.run.participant_id.toUpperCase().includes(fp)) && hit(it)
+      && (!fst || (fst === 'outlier' ? model.flags.get(it.key).outlier : fst === 'interview' ? itemInterviewPending(it) : runStatus(it.run) === fst)));
     $('tableCount').textContent = t('rows', { n: rows.length });
-    // Same column order as the Phase1_Data sheet, plus status helpers; long text stays on one line (hover = full text)
+    // Same column order as the Phase1_Data sheet (one row per mark), plus status helpers; long text wraps
     const cols = [
-      { k: 'cId', cls: 'pin1 font-semibold', v: (r) => esc(r.participant_id) },
-      { k: 'cScenario', cls: 'pin2', v: (r, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
-      { k: 'cRun', cls: 'num', v: (r) => r.run_number ?? '' },
-      { k: 'cOnset', unit: true, cls: 'num', v: (r) => f2(r.event_onset_sec) },
-      { k: 'cMarked', unit: true, cls: 'num', v: (r) => f2(r.marked_time_sec) },
-      { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (r) => sgn(r.delta_sec) },
-      { k: 'cStatus', v: (r, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
-      { k: 'cFlag', v: (r, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
-          : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>` : `<span class="text-xs text-slate-500">${esc(t('flagNotUsed'))}</span>`) },
-      { k: 'pInterview', v: (r, s, st) => (runInterviewPending(r) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
-      { k: 'cNoMark', v: (r) => (r.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
-      { k: 'cQ1', cls: 'txt', text: (r) => r.q1_why },
-      { k: 'cQ2', cls: 'txt', text: (r) => r.q2_earlier_later },
-      { k: 'cNoMarkWhy', cls: 'txt', text: (r) => r.no_mark_why },
-      { k: 'cObs', cls: 'txt', text: (r) => r.conductor_observations },
-      { k: 'cValid', v: (r) => (r.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
-      { k: 'cNotes', cls: 'txt-sm', text: (r) => r.notes },
-      { k: 'cMarks', cls: 'txt-sm font-mono text-xs', text: (r) => (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec).map((m) => f2(m.time_sec)).join(', ') },
-      { k: 'cRecording', cls: 'txt-sm text-xs', text: (r) => r.recording_file },
-      { k: 'cDuration', unit: true, cls: 'num', v: (r) => f2(r.video_duration_sec) },
-      { k: 'cUpdated', cls: 'text-xs text-slate-400', v: (r) => esc(r.updated_at ? new Date(r.updated_at).toLocaleString() : '') }
+      { k: 'cId', cls: 'pin1 font-semibold', v: (it) => esc(it.run.participant_id) },
+      { k: 'cScenario', cls: 'pin2', v: (it, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
+      { k: 'cRun', cls: 'num', v: (it) => it.run.run_number ?? '' },
+      { k: 'cMarkNo', cls: 'num', v: (it) => (it.n > 1 ? `<span class="text-sky-300 font-semibold">${it.idx}</span><span class="text-slate-500"> / ${it.n}</span>` : it.idx ? '1' : '') },
+      { k: 'cOnset', unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
+      { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
+      { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => sgn(it.delta) },
+      { k: 'cStatus', v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
+      { k: 'cFlag', v: (it, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
+          : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>`
+          : `<span class="text-xs text-slate-500">${esc(t(fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'))}</span>`) },
+      { k: 'pInterview', v: (it, s, st) => (itemInterviewPending(it) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
+      { k: 'cNoMark', v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
+      { k: 'cQ1', cls: 'txt', text: (it) => it.q1 },
+      { k: 'cQ2', cls: 'txt', text: (it) => it.q2 },
+      { k: 'cNoMarkWhy', cls: 'txt', text: (it) => it.run.no_mark_why },
+      { k: 'cObs', cls: 'txt', text: (it) => it.run.conductor_observations },
+      { k: 'cValid', v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
+      { k: 'cNotes', cls: 'txt-sm', text: (it) => it.run.notes },
+      { k: 'cRecording', cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
+      { k: 'cDuration', unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
+      { k: 'cUpdated', cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') }
     ];
     $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map((r, i) => {
-        const s = model.scenarios.find((x) => x.scenario === r.scenario);
-        const st = runStatus(r), fl = model.flags.get(r.id);
-        const newGroup = i > 0 && rows[i - 1].participant_id !== r.participant_id;   // divider between participants
-        return `<tr class="clickable${newGroup ? ' grp-start' : ''}" data-run="${r.id}">${cols.map((c) => {
-          if (c.text) { const v = String(c.text(r) || ''); return `<td class="${c.cls}">${highlight(v, term)}</td>`; }
-          return `<td class="${c.cls || ''}">${c.v(r, s, st, fl)}</td>`;
+      rows.map((it, i) => {
+        const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
+        const st = runStatus(it.run), fl = model.flags.get(it.key);
+        const newGroup = i > 0 && rows[i - 1].run.participant_id !== it.run.participant_id;   // divider between participants
+        return `<tr class="clickable${newGroup ? ' grp-start' : ''}" data-run="${esc(it.key)}">${cols.map((c) => {
+          if (c.text) { const v = String(c.text(it) || ''); return `<td class="${c.cls}">${highlight(v, term)}</td>`; }
+          return `<td class="${c.cls || ''}">${c.v(it, s, st, fl)}</td>`;
         }).join('')}</tr>`;
       }).join('') + '</tbody>';
   }
@@ -672,15 +722,15 @@
   }
 
   // ----- Interview completeness (answers are typed in here after the session) -----
-  function runInterviewPending(r) {
-    const st = runStatus(r);
-    if (st === 'marked') return !String(r.q1_why || '').trim() || !String(r.q2_earlier_later || '').trim();
-    if (st === 'nomark') return !String(r.no_mark_why || '').trim();
+  function itemInterviewPending(it) {
+    const st = runStatus(it.run);
+    if (st === 'marked') return !String(it.q1 || '').trim() || !String(it.q2 || '').trim();
+    if (st === 'nomark') return !String(it.run.no_mark_why || '').trim();
     return false;
   }
   function overallPending(p) { return Boolean(p && p.completed_at) && !String(p.q3_timing_preference || '').trim(); }
   function pendingFor(pid) {
-    return model.runs.filter((r) => r.participant_id === pid && runInterviewPending(r)).length + (overallPending(model.pMap.get(pid)) ? 1 : 0);
+    return model.items.filter((it) => it.run.participant_id === pid && itemInterviewPending(it)).length + (overallPending(model.pMap.get(pid)) ? 1 : 0);
   }
   function interviewPill(n) {
     return n ? `<span class="pill" style="color:var(--status-warning);border-color:rgba(251,179,21,.45)">! ${esc(t('interviewPending'))}${n > 1 ? ` ×${n}` : ''}</span>`
@@ -709,26 +759,30 @@
   // ===========================================================================
   // RUN MODAL (view + corrections)
   // ===========================================================================
-  let modalRun = null;
-  function openModal(runId) {
-    const r = data.runs.find((x) => x.id === runId);
-    if (!r) return;
-    modalRun = r;
+  let modalItem = null;
+  function openModal(key) {
+    const it = model.itemByKey.get(key);
+    if (!it) return;
+    modalItem = it;
+    const r = it.run;
     const s = model.scenarios.find((x) => x.scenario === r.scenario);
-    const fl = model.flags.get(r.id) || {};
-    $('mTitle').textContent = `${r.participant_id} · ${scFull(s)}`;
+    const fl = model.flags.get(it.key) || {};
+    $('mTitle').textContent = `${r.participant_id} · ${scFull(s)}${it.n > 1 ? ` · ${t('markOf', { i: it.idx, n: it.n })}` : ''}`;
     $('mSub').textContent = `Run #${r.run_number ?? ''}${r.recording_file ? ` · ${r.recording_file}` : ''}`;
     const stat = (label, value, extra = '') => `<div class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><div class="text-[11px] text-slate-400">${esc(label)}</div><div class="font-mono font-semibold">${value}</div>${extra}</div>`;
     $('mStats').innerHTML = stat(t('cOnset'), `${f2(r.event_onset_sec)} s`)
-      + stat(t('cMarked'), `${f2(r.marked_time_sec)} s`) + stat('Δt', `${sgn(r.delta_sec)} s`)
+      + stat(t('cMarked'), `${f2(it.time)} s`) + stat('Δt', `${sgn(it.delta)} s`)
       + stat(t('cStatus'), esc(statusLabel(runStatus(r))) + (fl.outlier ? ` · <span style="color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>` : ''));
-    const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
-    $('mMarks').textContent = ms.length ? `${t('marks')}: ${ms.map((m, i) => `#${i + 1} ${f2(m.time_sec)}s`).join(' · ')}` : '';
-    $('mQ1').value = r.q1_why || ''; $('mQ2').value = r.q2_earlier_later || '';
+    // All marks of this run; click one to switch to its row
+    const sibs = model.itemsByRun.get(r.id) || [];
+    $('mMarks').innerHTML = it.n > 1 ? `${esc(t('marks'))}: ` + sibs.map((x) => x.key === it.key
+      ? `<span class="pill text-white border-sky-400 bg-sky-500/20">#${x.idx} ${f2(x.time)}s</span>`
+      : `<button type="button" class="pill text-slate-300 border-slate-600 hover:border-sky-400" data-mark-key="${esc(x.key)}">#${x.idx} ${f2(x.time)}s</button>`).join(' ') : '';
+    $('mQ1').value = it.q1; $('mQ2').value = it.q2;
     $('mNoMarkWhy').value = r.no_mark_why || ''; $('mObs').value = r.conductor_observations || '';
-    // Marked runs get Q1/Q2; "no moment" runs get the no-mark question. Show both only if both already hold text.
+    // Marked runs get Q1/Q2 (one set per mark); "no moment" runs get the no-mark question. Show both only if both already hold text.
     const nm = Boolean(r.no_moment_marked);
-    $('mMarkedQs').classList.toggle('hidden', nm && !r.q1_why && !r.q2_earlier_later);
+    $('mMarkedQs').classList.toggle('hidden', nm && !it.q1 && !it.q2);
     $('mNoMarkQ').classList.toggle('hidden', !nm && !r.no_mark_why);
     $('mValid').checked = Boolean(r.run_valid);
     $('mOnset').value = r.event_onset_sec ?? '';
@@ -736,23 +790,31 @@
     $('runModal').classList.remove('hidden');
     $('runModal').classList.add('flex');
   }
-  function closeModal() { $('runModal').classList.add('hidden'); $('runModal').classList.remove('flex'); modalRun = null; }
+  function closeModal() { $('runModal').classList.add('hidden'); $('runModal').classList.remove('flex'); modalItem = null; }
 
   async function saveModal() {
-    const r = modalRun;
+    const it = modalItem, r = it.run;
+    const now = new Date().toISOString();
     const onset = $('mOnset').value === '' ? null : Math.round(parseFloat($('mOnset').value) * 100) / 100;
-    const patch = {
-      run_valid: $('mValid').checked, notes: $('mNotes').value,
-      q1_why: $('mQ1').value, q2_earlier_later: $('mQ2').value, no_mark_why: $('mNoMarkWhy').value, conductor_observations: $('mObs').value,
-      updated_at: new Date().toISOString()
-    };
+    const q1 = $('mQ1').value, q2 = $('mQ2').value;
+    const patch = { run_valid: $('mValid').checked, notes: $('mNotes').value, no_mark_why: $('mNoMarkWhy').value, conductor_observations: $('mObs').value, updated_at: now };
+    // Q1/Q2 belong to the mark; the first mark's answers are mirrored on the run as well
+    if (!it.mark || it.idx === 1) { patch.q1_why = q1; patch.q2_earlier_later = q2; }
     if (onset !== r.event_onset_sec) { patch.event_onset_sec = onset; patch.onset_source = 'manual'; }
     $('mSave').disabled = true;
     const { error } = await sb.from('runs').update(patch).eq('id', r.id);
+    let markErr = null;
+    if (!error && it.mark) {
+      const mPatch = { q1_why: q1, q2_earlier_later: q2, updated_at: now };
+      const res = await sb.from('marks').update(mPatch).eq('id', it.mark.id);
+      markErr = res.error;
+      if (!markErr) Object.assign(it.mark, mPatch);
+    }
     $('mSave').disabled = false;
     if (error) { showToast(t('saveFailed', { e: error.message }), 'error'); return; }
     Object.assign(r, patch);
     r.delta_sec = isNum(r.marked_time_sec) && isNum(r.event_onset_sec) ? Math.round((r.marked_time_sec - r.event_onset_sec) * 100) / 100 : null;
+    if (markErr) { render(); showToast(t('saveMarkFailed', { e: markErr.message }), 'error'); return; }
     closeModal();
     render();
     showToast(t('saved'), 'success');
@@ -768,10 +830,9 @@
     const orderSheet = [['Participant ID', 'Order (A = Blocked, B = Near miss, C = Time pressure + detour)', '1st', '2nd', '3rd']];
     const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'All drives done (Y/N)', 'Scenario order',
       ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Technical issues']];
-    const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
-      'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes (extra marks etc.)', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)']];
+    const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Mark #', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
+      'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)']];
     const overall = [['Participant ID', '您會希望助理依情境不同而在不同時間說話嗎？為什麼？\n如果所有情境都用同一個時間點呢？', '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', '其他']];
-    const marks = [['Participant ID', 'Scenario', 'Mark #', 'Time (s)', 'Pressed at']];
 
     model.pids.forEach((pid) => {
       const p = model.pMap.get(pid) || {};
@@ -783,24 +844,24 @@
       overall.push([pid, p.q3_timing_preference || '', p.q4_silent_moments || '', p.q5_other || '']);
       model.scenarios.forEach((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
-        if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0]); return; }
-        const fl = model.flags.get(r.id);
-        const ms = (model.marksByRun.get(r.id) || []).slice().sort((a, b) => a.time_sec - b.time_sec);
-        const extra = ms.slice(1).map((m) => `${f2(m.time_sec)}s`).join(', ');
-        const notes = [r.notes || '', extra ? `Extra marks: ${extra}` : ''].filter(Boolean).join(' | ');
-        phase1.push([pid, s.scenario, r.run_number ?? '', val(r.event_onset_sec), val(r.marked_time_sec), val(r.delta_sec), r.no_moment_marked ? 'Y' : 'N',
-          r.q1_why || '', r.q2_earlier_later || '', r.no_mark_why || '', r.conductor_observations || '', YN(r.run_valid), notes,
-          fl.used ? 1 : 0, fl.outlier ? 'Outlier' : '', fl.kept ? 1 : 0, fl.used ? r.delta_sec : 0]);
-        ms.forEach((m, i) => marks.push([pid, s.scenario, i + 1, m.time_sec, m.created_at]));
+        if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0]); return; }
+        // one row per mark
+        (model.itemsByRun.get(r.id) || []).forEach((it) => {
+          const fl = model.flags.get(it.key);
+          phase1.push([pid, s.scenario, r.run_number ?? '', it.idx || '', val(r.event_onset_sec), val(it.time), val(it.delta), r.no_moment_marked ? 'Y' : 'N',
+            it.q1, it.q2, r.no_mark_why || '', r.conductor_observations || '', YN(r.run_valid), r.notes || '',
+            fl.used ? 1 : 0, fl.outlier ? 'Outlier' : '', fl.kept ? 1 : 0, fl.used ? it.delta : 0]);
+        });
       });
     });
     const r2 = (v) => isNum(v) ? Math.round(v * 100) / 100 : '';
-    const summary = [['Phase 1 summary per scenario (only valid runs with a marked moment)'],
+    const methodNote = statMethod === 'all' ? 'Method: all marks (every mark is one row)' : 'Method: first mark per participant (earliest mark only)';
+    const summary = [['Phase 1 summary per scenario (only valid runs with a marked moment)'], [methodNote],
       ['Scenario', 'n (used)', 'Mean Δt (s)', 'SD (s)', 'Lower limit (mean − 2 SD)', 'Upper limit (mean + 2 SD)', 'n outliers', 'n kept', 'Final mean Δt (s) → Phase 2 timing', 'Final SD (s)', 'n no moment marked'],
       ...model.summary.map((x) => [x.s.scenario, x.n, r2(x.mean), r2(x.sd), r2(x.lower), r2(x.upper), x.nOutliers, x.nKept, r2(x.finalMean), r2(x.finalSd), x.nNoMark]),
       [], ['Limits use mean ± 2 SD of all used rows. With fewer than 2 rows, SD and limits stay empty and no outliers are flagged.'],
       [`Exported ${new Date().toISOString()} · test data ${includePilot ? 'included' : 'excluded'}`]];
-    return { orderSheet, sessions, phase1, overall, summary, marks };
+    return { orderSheet, sessions, phase1, overall, summary };
   }
 
   function stamp() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
@@ -817,10 +878,9 @@
       const add = (rows, name, widths) => { const ws = XLSX.utils.aoa_to_sheet(rows); if (widths) ws['!cols'] = widths.map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
       add(x.orderSheet, 'Order', [14, 22, 24, 24, 24]);
       add(x.sessions, 'Sessions', [14, 12, 10, 12, 12, 12, 12, 12, 14, 24, 24, 24, 20, 24]);
-      add(x.phase1, 'Phase1_Data', [14, 22, 8, 10, 10, 10, 10, 40, 40, 30, 30, 8, 30, 8, 9, 8, 10, 10]);
+      add(x.phase1, 'Phase1_Data', [14, 22, 8, 7, 10, 10, 10, 10, 40, 40, 30, 30, 8, 30, 8, 9, 8, 10]);
       add(x.overall, 'Interview_Overall', [14, 50, 50, 30]);
       add(x.summary, 'Summary', [24, 9, 11, 9, 14, 14, 10, 8, 18, 11, 12]);
-      add(x.marks, 'Marks', [14, 22, 8, 10, 26]);
       const file = `Phase1_Data_${stamp()}.xlsx`;
       XLSX.writeFile(wb, file);
       showToast(t('exported', { f: file }), 'success');
@@ -861,6 +921,10 @@
   }
   document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('pilotToggle').addEventListener('change', (e) => { includePilot = e.target.checked; render(); });
+  document.querySelectorAll('#methodSwitch [data-method]').forEach((b) => b.addEventListener('click', () => {
+    statMethod = b.dataset.method; localStorage.setItem('carformer:statMethod', statMethod); render();
+  }));
+  $('mMarks').addEventListener('click', (e) => { const b = e.target.closest('[data-mark-key]'); if (b) openModal(b.dataset.markKey); });
   ['fScenario', 'fStatus'].forEach((id) => $(id).addEventListener('change', renderRunsTable));
   $('fParticipant').addEventListener('input', renderRunsTable);
   $('fSearch').addEventListener('input', renderRunsTable);
@@ -940,7 +1004,7 @@
   }
 
   // Auto-refresh every 60 s while the tab is visible
-  setInterval(() => { if (user && document.visibilityState === 'visible' && !modalRun && !modalP) loadData(); }, 60000);
+  setInterval(() => { if (user && document.visibilityState === 'visible' && !modalItem && !modalP) loadData(); }, 60000);
 
   (async function init() {
     applyI18n();

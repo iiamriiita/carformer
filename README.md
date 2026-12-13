@@ -10,7 +10,7 @@
 
 ```
 index.html           # 實驗頁
-supabase/schema.sql  # 資料庫：scenarios / participants / runs / marks + phase1_summary view
+supabase/schema.sql  # 資料庫：scenarios / participants / runs / marks + phase1_summary / phase1_summary_all_marks view
 ```
 
 ## 資料庫設定（第一次或改版時）
@@ -45,15 +45,21 @@ supabase/schema.sql  # 資料庫：scenarios / participants / runs / marks + pha
 
 ## 分析
 
-`phase1_summary` view 與 Excel Summary 分頁同一套規則：
+**每個標記都是一筆資料**：受測者在同一情境標了兩個點，資料表和匯出就會有兩列（標記 #1、#2），各自有 Δt 和自己的一組 Q1、Q2。
+
+統計可以選兩種計算方式（情境摘要右上角切換，會記住上次的選擇）：
+- **每人第一個標記**（預設）：每位受測者每個情境只取最早的標記，一人一筆；其他標記仍列在資料表，統計欄顯示「非第一個標記」。對應 `phase1_summary` view。
+- **所有標記**：每個標記各算一筆。對應 `phase1_summary_all_marks` view。
+
+兩種方式都與 Excel Summary 分頁同一套規則：
 used = 有效且有 Δt；離群值 = 超出該情境 mean ± 2 SD（少於 2 筆不判定）；Final mean = 排除離群值後的平均 → Phase 2 開口時機。
 分析頁 `/analysis/` 用同一套規則在瀏覽器裡計算，內容有：
 
-- **總覽**：情境摘要表（→ Phase 2 開口時機）、Δt 分佈圖（每點一位受測者，紅圈 = 離群值）、24 × 3 進度表
+- **總覽**：情境摘要表（→ Phase 2 開口時機）、Δt 分佈圖（紅圈 = 離群值）、24 × 3 進度表（標了多個點會顯示 +1、+2）
 - **資料表**：依情境 / 狀態 / 受測者篩選，也可以用關鍵字搜尋 Q1、Q2、未標記原因、觀察備註、Notes（符合的字會標亮）；點一列可改為無效、修正事件時間、寫 Notes
 - **受測者**：報到資料；點一位受測者可補填結尾訪談 Q3–Q5
-- **補填訪談**：資料表點一列即可填 Q1、Q2（或沒標記的原因）
-- **匯出 Excel**：和 Phase1_Data.xlsx 同樣的分頁與欄位（Order、Sessions、Phase1_Data、Interview_Overall、Summary，另加 Marks）；也可匯出 CSV
+- **補填訪談**：資料表點一列即可填 Q1、Q2（或沒標記的原因）；有多個標記時每個標記各填一組，視窗上方可以直接切換到同一 run 的其他標記
+- **匯出 Excel**：和 Phase1_Data.xlsx 同樣的分頁與欄位（Order、Sessions、Phase1_Data、Interview_Overall、Summary）；Phase1_Data 一個標記一列（多一欄 Mark #），Summary 會註明用哪種計算方式；也可匯出 CSV
 - P01–P24 以外的編號都是測試資料，預設不列入統計，可勾選「包含測試資料」
 
 兩個頁面左上角的 CarFormer 選單可以互相切換（從實驗頁切換前會先把資料上傳）。也可在 Supabase Table Editor 直接查看原始資料。

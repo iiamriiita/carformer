@@ -88,6 +88,20 @@ create table if not exists public.marks (
   created_by  uuid default auth.uid() references auth.users(id),
   created_at  timestamptz not null default now()
 );
+
+-- 每個標記各自一筆：各有自己的 Q1、Q2（之後在分析頁補填）
+alter table public.marks add column if not exists q1_why           text not null default '';
+alter table public.marks add column if not exists q2_earlier_later text not null default '';
+alter table public.marks add column if not exists updated_at       timestamptz not null default now();
+
+-- 舊資料：原本寫在 run 上的 Q1/Q2 搬到那個 run 最早的標記（只在標記還沒填時）
+update public.marks m
+set q1_why = coalesce(r.q1_why, ''), q2_earlier_later = coalesce(r.q2_earlier_later, '')
+from public.runs r
+where m.run_id = r.id
+  and m.q1_why = '' and m.q2_earlier_later = ''
+  and (coalesce(r.q1_why, '') <> '' or coalesce(r.q2_earlier_later, '') <> '')
+  and m.id = (select m2.id from public.marks m2 where m2.run_id = r.id order by m2.time_sec, m2.created_at limit 1);
 create index if not exists marks_run_id_idx on public.marks(run_id);
 
 -- 5. Row Level Security：只有登入的研究人員可以讀寫 ---------------------------
@@ -111,16 +125,19 @@ create policy "researchers full access" on public.marks
 
 grant select, insert, update, delete on public.scenarios, public.participants, public.runs, public.marks to authenticated;
 
--- 6. Summary view：與 Excel 的 Summary 分頁同一套規則 ------------------------
---   used    = run_valid 且有 Δt（未標記的不算）
+-- 6. Summary views：與 Excel 的 Summary 分頁同一套規則 -----------------------
+--   只算正式受測者 P01–P24（其他編號是測試資料）
 --   outlier = Δt 落在該情境 mean ± 2 SD 之外（used 少於 2 筆時不判定）
 --   final   = 排除離群值後的平均 → Phase 2 開口時機
+--   phase1_summary            ：每人每情境只用第一個（最早的）標記
+--   phase1_summary_all_marks  ：每個標記都算一筆
 create or replace view public.phase1_summary
 with (security_invoker = true) as
 with used as (
   select r.scenario, r.delta_sec
   from public.runs r
   where r.run_valid and r.delta_sec is not null and not r.no_moment_marked
+    and r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
 ),
 stats as (
   select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
@@ -137,7 +154,9 @@ kept as (
 ),
 no_mark as (
   select scenario, count(*) as n_no_moment
-  from public.runs where run_valid and no_moment_marked group by scenario
+  from public.runs
+  where run_valid and no_moment_marked and participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+  group by scenario
 )
 select
   sc.scenario_number,
@@ -159,6 +178,54 @@ left join no_mark nm on nm.scenario = sc.scenario
 order by sc.scenario_number;
 
 grant select on public.phase1_summary to authenticated;
+
+create or replace view public.phase1_summary_all_marks
+with (security_invoker = true) as
+with used as (
+  select r.scenario, (m.time_sec - r.event_onset_sec) as delta_sec
+  from public.marks m join public.runs r on r.id = m.run_id
+  where r.run_valid and r.event_onset_sec is not null and not r.no_moment_marked
+    and r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+),
+stats as (
+  select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
+  from used group by scenario
+),
+flagged as (
+  select u.scenario, u.delta_sec,
+         (s.n_used >= 2 and (u.delta_sec < s.mean_dt - 2 * s.sd_dt or u.delta_sec > s.mean_dt + 2 * s.sd_dt)) as is_outlier
+  from used u join stats s using (scenario)
+),
+kept as (
+  select scenario, count(*) as n_kept, avg(delta_sec) as final_mean, stddev_samp(delta_sec) as final_sd
+  from flagged where not is_outlier group by scenario
+),
+no_mark as (
+  select scenario, count(*) as n_no_moment
+  from public.runs
+  where run_valid and no_moment_marked and participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+  group by scenario
+)
+select
+  sc.scenario_number,
+  sc.scenario,
+  coalesce(s.n_used, 0)                         as n_used,
+  round(s.mean_dt, 2)                           as mean_delta_sec,
+  round(s.sd_dt, 2)                             as sd_sec,
+  round(s.mean_dt - 2 * s.sd_dt, 2)             as lower_limit_sec,
+  round(s.mean_dt + 2 * s.sd_dt, 2)             as upper_limit_sec,
+  coalesce(s.n_used, 0) - coalesce(k.n_kept, 0) as n_outliers,
+  coalesce(k.n_kept, 0)                         as n_kept,
+  round(k.final_mean, 2)                        as final_mean_delta_sec,
+  round(k.final_sd, 2)                          as final_sd_sec,
+  coalesce(nm.n_no_moment, 0)                   as n_no_moment_marked
+from public.scenarios sc
+left join stats   s  on s.scenario  = sc.scenario
+left join kept    k  on k.scenario  = sc.scenario
+left join no_mark nm on nm.scenario = sc.scenario
+order by sc.scenario_number;
+
+grant select on public.phase1_summary_all_marks to authenticated;
 
 -- 7. 讓 Supabase API 立即認得新資料表（避免 "Could not find the table ... in the schema cache"）
 notify pgrst, 'reload schema';
