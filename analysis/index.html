@@ -768,7 +768,7 @@
     const scByNum = (n) => model.scenarios.find((s) => s.scenario_number === n);
     const orderSheet = [['Participant ID', 'Order (A = Blocked, B = Near miss, C = Time pressure + detour)', '1st', '2nd', '3rd']];
     const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'All drives done (Y/N)', 'Scenario order',
-      ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Eye tracking file (if any)', 'Technical issues']];
+      ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Technical issues']];
     const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
       'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes (extra marks etc.)', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)', 'Onset source']];
     const overall = [['Participant ID', '您會希望助理依情境不同而在不同時間說話嗎？為什麼？\n如果所有情境都用同一個時間點呢？', '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', '其他']];
@@ -780,7 +780,7 @@
       const orderCode = p.scenario_order || ord.map((s) => s.scenario_number).join('-');
       orderSheet.push([pid, orderLetters(orderCode), ...orderCode.split('-').map((n) => (scByNum(Number(n)) || {}).scenario || '')]);
       sessions.push([pid, p.session_date || '', String(p.start_time || '').slice(0, 5), p.conductor || '', p.note_taker || '', YN(p.consent_signed), YN(p.recording_consent), YN(p.practice_done),
-        orderLetters(orderCode), ...model.scenarios.map((s) => (model.runByKey.get(`${pid}|${s.scenario}`) || {}).recording_file || ''), p.eye_tracking_file || '', p.technical_issues || '']);
+        orderLetters(orderCode), ...model.scenarios.map((s) => (model.runByKey.get(`${pid}|${s.scenario}`) || {}).recording_file || ''), p.technical_issues || '']);
       overall.push([pid, p.q3_timing_preference || '', p.q4_silent_moments || '', p.q5_other || '']);
       model.scenarios.forEach((s) => {
         const r = model.runByKey.get(`${pid}|${s.scenario}`);

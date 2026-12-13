@@ -164,13 +164,12 @@
           <label class="flex items-center gap-2 q-box cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-sky-400" data-p="recording_consent" /><span class="text-sm req" data-i18n="recordingConsent"></span></label>
           <label class="flex items-center gap-2 q-box cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-sky-400" data-p="practice_done" /><span class="text-sm req" data-i18n="practiceDone"></span></label>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="lbl req" data-i18n="scenarioOrder"></label>
             <select id="orderSelect" class="field"></select>
             <p id="orderWarn" class="text-[11px] text-amber-300 mt-1 hidden" data-i18n="orderLocked"></p>
           </div>
-          <div><label class="lbl" data-i18n="eyeTracking"></label><input class="field" data-p="eye_tracking_file" /></div>
           <div><label class="lbl" data-i18n="technicalIssues"></label><input class="field" data-p="technical_issues" /></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -986,7 +985,8 @@
 
   function renderStepper() {
     const items = [{ label: t('stepCheckin'), status: checkinMissing().length ? 'todo' : 'done' }];
-    orderedScenarios().forEach((s) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, mark: L(s.scenario_number), status: runStatus(s.scenario) }));
+    // circle = order (1, 2, 3); label = scenario letter + name
+    orderedScenarios().forEach((s, i) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, mark: String(i + 1), status: runStatus(s.scenario) }));
     items.push({ label: t('stepDone'), status: state.participant.completed_at ? 'done' : 'todo' });
     const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
     const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
