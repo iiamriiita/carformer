@@ -64,7 +64,8 @@
     table.sheet td.edit:hover { background: #243147; box-shadow: inset 0 0 0 1px #338ced; }
     table.sheet td.editing, table.sheet td.editing:hover { background: #172235; box-shadow: inset 0 0 0 2px #338ced; cursor: default; }
     table.sheet td.editing::after { content: none !important; }
-    table.sheet td.editing textarea { width: 100%; min-width: 12rem; resize: vertical; white-space: pre-wrap; }
+    table.sheet td.editing .cell-edit { display: flex; flex-direction: column; gap: .4rem; }
+    table.sheet td.editing textarea { width: 100%; min-width: 12rem; flex: 1 1 auto; min-height: 6rem; resize: vertical; white-space: pre-wrap; }
     table.sheet td.editing input { width: 7rem; }
     .btn-xs { padding: .2rem .6rem; font-size: .75rem; }
     table.sheet td.edit:hover::after { content: '✎'; position: absolute; right: .35rem; bottom: .2rem; font-size: .7rem; color: #7cb6f2; }
@@ -894,13 +895,17 @@
     if (!it) return;
     const field = td.dataset.field, orig = cellValue(it, field);
     editing = { td, key: it.key, field, orig, html: td.innerHTML };
+    const cellH = td.clientHeight;   // keep the row height: the text box fills the cell
     td.classList.add('editing');
     const input = field === 'onset'
       ? `<input type="number" step="0.01" class="field font-mono text-sm" value="${esc(orig)}" />`
       : `<textarea class="field text-sm" rows="${Math.min(10, Math.max(3, orig.split('\n').length + 1))}">${esc(orig)}</textarea>`;
-    td.innerHTML = `<div class="cell-edit space-y-1.5">${input}
-      <div class="flex items-center justify-end gap-1.5"><button type="button" class="btn btn-ghost btn-xs" data-ed="cancel">${esc(t('cancel'))}</button><button type="button" class="btn btn-primary btn-xs" data-ed="save">${esc(t('edSave'))}</button></div>
-      <div class="text-[10px] text-slate-500 text-right">${esc(t('edKeys'))}</div></div>`;
+    td.innerHTML = `<div class="cell-edit">${input}
+      <div class="flex items-center justify-end gap-1.5" title="${esc(t('edKeys'))}"><button type="button" class="btn btn-ghost btn-xs" data-ed="cancel">${esc(t('cancel'))}</button><button type="button" class="btn btn-primary btn-xs" data-ed="save">${esc(t('edSave'))}</button></div></div>`;
+    if (field !== 'onset') {
+      const pad = parseFloat(getComputedStyle(td).paddingTop) + parseFloat(getComputedStyle(td).paddingBottom);
+      td.querySelector('.cell-edit').style.height = `${Math.max(cellH - pad, 150)}px`;
+    }
     const el = td.querySelector('textarea, input');
     el.focus();
     if (el.setSelectionRange && el.type !== 'number') el.setSelectionRange(el.value.length, el.value.length);
