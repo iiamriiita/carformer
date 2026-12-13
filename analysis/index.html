@@ -302,7 +302,7 @@
   const I18N = {
     zh: {
       appSubtitle: '分析頁 · 研究團隊', navExperiment: '實驗頁', navExperimentSub: '進行實驗、受測者標記', navAnalysis: '分析頁', navAnalysisSub: '目前所在頁面', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
-      tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者', checkinTitle: '受測者報到資料',
+      tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者', sheetData: '資料表', sheetSummary: '情境摘要', sheetProgress: '進度', sheetSessions: '報到', checkinTitle: '受測者報到資料',
       includePilot: '包含測試資料（P01–P24 以外的編號）', testBadge: '測試',
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
@@ -334,7 +334,7 @@
     },
     en: {
       appSubtitle: 'Analysis · study team', navExperiment: 'Experiment page', navExperimentSub: 'Run sessions and participant marking', navAnalysis: 'Analysis page', navAnalysisSub: 'You are here', refresh: 'Refresh', exportXlsx: 'Export Excel', exportCsv: 'Export CSV', signOut: 'Sign out', signIn: 'Sign in', password: 'Password', loginTitle: 'Researcher sign-in',
-      tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants', checkinTitle: 'Participant check-in',
+      tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants', sheetData: 'Data', sheetSummary: 'Summary', sheetProgress: 'Progress', sheetSessions: 'Sessions', checkinTitle: 'Participant check-in',
       includePilot: 'Include test data (IDs other than P01–P24)', testBadge: 'Test',
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
@@ -1017,45 +1017,82 @@
   // ===========================================================================
   // EXPORT — same sheets & columns as Phase1_Data.xlsx (values, not formulas)
   // ===========================================================================
+  // Export mirrors the website: same sheets, columns, labels (current language) and merged cells as on screen
   function exportRows() {
-    const YN = (v) => v === true ? 'Y' : v === false ? 'N' : '';
-    const val = (v) => isNum(v) ? Number(v) : '';
-    const scByNum = (n) => model.scenarios.find((s) => s.scenario_number === n);
-    const orderSheet = [['Participant ID', 'Order (A = Blocked, B = Near miss, C = Time pressure + detour)', '1st', '2nd', '3rd']];
-    const sessions = [['Participant ID', 'Date', 'Start time', 'Conductor', 'Note-taker', 'Consent signed (Y/N)', 'Recording consent (Y/N)', 'All drives done (Y/N)', 'Scenario order',
-      ...model.scenarios.map((s) => `Recording file: ${s.scenario}`), 'Technical issues']];
-    const phase1 = [['Participant ID', 'Scenario', 'Run # in session', 'Mark #', 'Event onset (s)', 'Marked time (s)', 'Δt: seconds after event', 'No moment marked (Y/N)', 'Q1 Why this moment?',
-      'Q2 Different if earlier or later?', 'No mark: why?', 'Conductor observations', 'Run valid (Y/N)', 'Notes', 'Used in mean (1/0)', 'Outlier?', 'Kept after outliers (1/0)', 'Δt used (s)']];
-    const overall = [['Participant ID', '您會希望助理依情境不同而在不同時間說話嗎？為什麼？\n如果所有情境都用同一個時間點呢？', '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', '其他']];
-
-    model.pids.forEach((pid) => {
-      const p = model.pMap.get(pid) || {};
-      const ord = orderedScenariosFor(pid);
-      const orderCode = p.scenario_order || ord.map((s) => s.scenario_number).join('-');
-      orderSheet.push([pid, orderLetters(orderCode), ...orderCode.split('-').map((n) => (scByNum(Number(n)) || {}).scenario || '')]);
-      sessions.push([pid, p.session_date || '', String(p.start_time || '').slice(0, 5), p.conductor || '', p.note_taker || '', YN(p.consent_signed), YN(p.recording_consent), YN(p.practice_done),
-        orderLetters(orderCode), ...model.scenarios.map((s) => (model.runByKey.get(`${pid}|${s.scenario}`) || {}).recording_file || ''), p.technical_issues || '']);
-      overall.push([pid, p.q3_timing_preference || '', p.q4_silent_moments || '', p.q5_other || '']);
-      model.scenarios.forEach((s) => {
-        const r = model.runByKey.get(`${pid}|${s.scenario}`);
-        if (!r) { phase1.push([pid, s.scenario, ord.findIndex((x) => x.scenario === s.scenario) + 1, '', '', '', '', '', '', '', '', '', '', '', 0, '', 0, 0]); return; }
-        // one row per mark
-        (model.itemsByRun.get(r.id) || []).forEach((it) => {
-          const fl = model.flags.get(it.key);
-          phase1.push([pid, s.scenario, r.run_number ?? '', it.idx || '', val(r.event_onset_sec), val(it.time), val(it.delta), r.no_moment_marked ? 'Y' : 'N',
-            it.q1, it.q2, r.no_mark_why || '', r.conductor_observations || '', YN(r.run_valid), r.notes || '',
-            fl.used ? 1 : 0, fl.outlier ? 'Outlier' : '', fl.kept ? 1 : 0, fl.used ? it.delta : 0]);
-        });
-      });
+    const val = (v) => (isNum(v) ? Math.round(Number(v) * 100) / 100 : '');
+    const YN = (v) => (v === true ? 'Y' : v === false ? 'N' : '');
+    const scLabel = (s) => `${L(s.scenario_number)}. ${scName(s)}`;
+    const P = (it) => model.pMap.get(it.run.participant_id) || {};
+    const u = (k) => `${t(k)} (s)`;
+    // ---- Data sheet: one row per mark, columns as in the data table ----
+    const cols = [
+      { h: t('cId'), lvl: 'run', w: 10, v: (it) => it.run.participant_id },
+      { h: t('cScenario'), lvl: 'run', w: 22, v: (it, s) => scLabel(s) },
+      { h: t('cRun'), lvl: 'run', w: 6, v: (it) => it.run.run_number ?? '' },
+      { h: t('cMarkNo'), w: 8, v: (it) => (it.n > 1 ? `${it.idx} / ${it.n}` : it.idx ? '1' : '') },
+      { h: u('cOnset'), lvl: 'run', w: 10, v: (it) => val(it.run.event_onset_sec) },
+      { h: u('cMarked'), w: 10, v: (it) => val(it.time) },
+      { h: u('cDelta'), w: 9, v: (it) => val(it.delta) },
+      { h: t('cStatus'), lvl: 'run', w: 10, v: (it) => statusLabel(runStatus(it.run)) },
+      { h: t('cFlag'), w: 12, v: (it) => { const fl = model.flags.get(it.key); return t(fl.outlier ? 'flagOutlier' : fl.used ? 'flagUsed' : fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'); } },
+      { h: t('cNoMark'), lvl: 'run', w: 9, v: (it) => (it.run.no_moment_marked ? 'Y' : 'N') },
+      { h: t('cQ1'), w: 40, v: (it) => it.q1 },
+      { h: t('cQ2'), w: 40, v: (it) => it.q2 },
+      { h: t('cNoMarkWhy'), lvl: 'run', w: 30, v: (it) => (runStatus(it.run) === 'marked' ? '–' : it.run.no_mark_why || '') },
+      { h: t('cObs'), lvl: 'run', w: 30, v: (it) => it.run.conductor_observations || '' },
+      { h: t('cNotes'), lvl: 'run', w: 30, v: (it) => it.run.notes || '' },
+      { h: t('cValid'), lvl: 'run', w: 8, v: (it) => YN(Boolean(it.run.run_valid)) },
+      { h: t('cRecording'), lvl: 'run', w: 22, v: (it) => it.run.recording_file || '' },
+      { h: u('cDuration'), lvl: 'run', w: 10, v: (it) => val(it.run.video_duration_sec) },
+      { h: t('cUpdated'), lvl: 'run', w: 20, v: (it) => (it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
+      { h: t('cQ3'), lvl: 'p', w: 40, v: (it) => P(it).q3_timing_preference || '' },
+      { h: t('cQ4'), lvl: 'p', w: 40, v: (it) => P(it).q4_silent_moments || '' },
+      { h: t('cQ5'), lvl: 'p', w: 30, v: (it) => P(it).q5_other || '' }
+    ];
+    const dataRows = [cols.map((c) => c.h)];
+    const merges = [];
+    const items = model.items;
+    let r0 = 1;
+    items.forEach((it, i) => {
+      const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
+      dataRows.push(cols.map((c) => c.v(it, s)));
+      // merge run-level cells over a run's marks, participant-level cells over all of a participant's rows
+      const lastOf = (same) => { let k = i; while (k + 1 < items.length && same(items[k + 1])) k++; return k; };
+      const row = r0 + i;
+      if (i === 0 || items[i - 1].run.id !== it.run.id) {
+        const end = lastOf((x) => x.run.id === it.run.id);
+        if (end > i) cols.forEach((c, ci) => { if (c.lvl === 'run') merges.push({ s: { r: row, c: ci }, e: { r: r0 + end, c: ci } }); });
+      }
+      if (i === 0 || items[i - 1].run.participant_id !== it.run.participant_id) {
+        const end = lastOf((x) => x.run.participant_id === it.run.participant_id);
+        if (end > i) cols.forEach((c, ci) => { if (c.lvl === 'p') merges.push({ s: { r: row, c: ci }, e: { r: r0 + end, c: ci } }); });
+      }
     });
-    const r2 = (v) => isNum(v) ? Math.round(v * 100) / 100 : '';
-    const methodNote = statMethod === 'all' ? 'Method: all marks (every mark is one row)' : 'Method: first mark per participant (earliest mark only)';
-    const summary = [['Phase 1 summary per scenario (only valid runs with a marked moment)'], [methodNote],
-      ['Scenario', 'n (used)', 'Mean Δt (s)', 'SD (s)', 'Lower limit (mean − 2 SD)', 'Upper limit (mean + 2 SD)', 'n outliers', 'n kept', 'Final mean Δt (s) → Phase 2 timing', 'Final SD (s)', 'n no moment marked'],
-      ...model.summary.map((x) => [x.s.scenario, x.n, r2(x.mean), r2(x.sd), r2(x.lower), r2(x.upper), x.nOutliers, x.nKept, r2(x.finalMean), r2(x.finalSd), x.nNoMark]),
-      [], ['Limits use mean ± 2 SD of all used rows. With fewer than 2 rows, SD and limits stay empty and no outliers are flagged.'],
-      [`Exported ${new Date().toISOString()} · test data ${includePilot ? 'included' : 'excluded'}`]];
-    return { orderSheet, sessions, phase1, overall, summary };
+    // ---- Summary sheet: as the summary table, plus the chosen method ----
+    const sHead = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'].map((k, i) => `${t(k)}${[2, 3, 8, 9].includes(i) ? ' (s)' : ''}`);
+    const summary = [[t('summaryTitle')], [`${t('statMethod')}: ${t(statMethod === 'all' ? 'methodAll' : 'methodFirst')}`], [], sHead,
+      ...model.summary.map((x) => [scLabel(x.s), x.n, val(x.mean), val(x.sd), val(x.lower), val(x.upper), x.nOutliers, x.nKept, val(x.finalMean), val(x.finalSd), x.nNoMark]),
+      [], [t('summaryRule')]];
+    // ---- Progress sheet: as the progress table ----
+    const progress = [[t('cId'), t('pOrder'), ...model.scenarios.map(scLabel), t('pDone')]];
+    model.pids.forEach((pid) => {
+      const cells = model.scenarios.map((s) => {
+        const r = model.runByKey.get(`${pid}|${s.scenario}`);
+        const st = !hasRuns(pid) ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
+        const its = r ? model.itemsByRun.get(r.id) || [] : [];
+        return st === 'marked' ? `${statusLabel(st)} ${sgn(its.length ? its[0].delta : r.delta_sec)}${its.length > 1 ? ` (+${its.length - 1})` : ''}` : statusLabel(st);
+      });
+      const ss = sessionState(pid);
+      progress.push([pid, orderedScenariosFor(pid).map((x) => L(x.scenario_number)).join(' → '), ...cells, ss === 'done' ? t('completed') : ss === 'early' ? t('endedEarly') : ss ? t('inProgress') : '']);
+    });
+    // ---- Sessions sheet: check-in data ----
+    const sessions = [[t('cId'), t('pDate'), t('pConductor'), t('pNoteTaker'), t('pConsent'), t('pRec'), t('pPractice'), t('pOrder'), t('pIssues')]];
+    model.pids.filter((pid) => model.pMap.has(pid)).forEach((pid) => {
+      const p = model.pMap.get(pid);
+      sessions.push([pid, `${p.session_date || ''} ${String(p.start_time || '').slice(0, 5)}`.trim(), p.conductor || '', p.note_taker || '', YN(p.consent_signed), YN(p.recording_consent), YN(p.practice_done),
+        orderLetters(p.scenario_order), p.technical_issues || '']);
+    });
+    return { cols, dataRows, merges, summary, progress, sessions };
   }
 
   function stamp() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
@@ -1069,12 +1106,16 @@
       if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
       const x = exportRows();
       const wb = XLSX.utils.book_new();
-      const add = (rows, name, widths) => { const ws = XLSX.utils.aoa_to_sheet(rows); if (widths) ws['!cols'] = widths.map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
-      add(x.orderSheet, 'Order', [14, 22, 24, 24, 24]);
-      add(x.sessions, 'Sessions', [14, 12, 10, 12, 12, 12, 12, 12, 14, 24, 24, 24, 20, 24]);
-      add(x.phase1, 'Phase1_Data', [14, 22, 8, 7, 10, 10, 10, 10, 40, 40, 30, 30, 8, 30, 8, 9, 8, 10]);
-      add(x.overall, 'Interview_Overall', [14, 50, 50, 30]);
-      add(x.summary, 'Summary', [24, 9, 11, 9, 14, 14, 10, 8, 18, 11, 12]);
+      const add = (rows, name, widths, merges) => {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        if (widths) ws['!cols'] = widths.map((w) => ({ wch: w }));
+        if (merges && merges.length) ws['!merges'] = merges;
+        XLSX.utils.book_append_sheet(wb, ws, name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
+      };
+      add(x.dataRows, t('sheetData'), x.cols.map((c) => c.w), x.merges);
+      add(x.summary, t('sheetSummary'), [26, 9, 11, 9, 12, 12, 9, 8, 14, 11, 9]);
+      add(x.progress, t('sheetProgress'), [10, 14, 22, 22, 26, 14]);
+      add(x.sessions, t('sheetSessions'), [10, 18, 12, 12, 9, 10, 10, 14, 30]);
       const file = `Phase1_Data_${stamp()}.xlsx`;
       XLSX.writeFile(wb, file);
       showToast(t('exported', { f: file }), 'success');
@@ -1082,7 +1123,7 @@
   }
 
   function exportCsv() {
-    const rows = exportRows().phase1;
+    const rows = exportRows().dataRows;
     const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const csv = '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\n');
     const a = document.createElement('a');
