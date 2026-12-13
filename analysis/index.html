@@ -53,7 +53,11 @@
     table.sheet th, table.sheet td { border-right: 1px solid #2b3a52; white-space: nowrap; vertical-align: middle; }
     table.sheet td { background: var(--surface-1); padding: 0.4rem 0.6rem; border-bottom: 1px solid #334155; }
     table.sheet tr.clickable:hover td { background: #243147; }
-    table.sheet tr.grp-start td { border-top: 2px solid #64748b; }
+    table.sheet tbody.grp-start > tr:first-child > td { border-top: 2px solid #64748b; }
+    /* one run = one <tbody>; run-level cells are merged (rowspan) across its marks */
+    table.sheet td.merged { vertical-align: middle; }
+    table.sheet tbody.multi:hover td.merged { background: #243147; }
+    table.sheet tr.sub > td { border-top: 1px dashed #3b4b63; }
     table.sheet .pin1, table.sheet .pin2 { position: sticky; z-index: 2; }
     table.sheet th.pin1, table.sheet th.pin2 { z-index: 4; }
     table.sheet .pin1 { left: 0; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem; }
@@ -678,39 +682,47 @@
     $('tableCount').textContent = t('rows', { n: rows.length });
     // Same column order as the Phase1_Data sheet (one row per mark), plus status helpers; long text wraps
     const cols = [
-      { k: 'cId', cls: 'pin1 font-semibold', v: (it) => esc(it.run.participant_id) },
-      { k: 'cScenario', cls: 'pin2', v: (it, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
-      { k: 'cRun', cls: 'num', v: (it) => it.run.run_number ?? '' },
+      { k: 'cId', run: true, cls: 'pin1 font-semibold', v: (it) => esc(it.run.participant_id) },
+      { k: 'cScenario', run: true, cls: 'pin2', v: (it, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
+      { k: 'cRun', run: true, cls: 'num', v: (it) => it.run.run_number ?? '' },
       { k: 'cMarkNo', cls: 'num', v: (it) => (it.n > 1 ? `<span class="text-sky-300 font-semibold">${it.idx}</span><span class="text-slate-500"> / ${it.n}</span>` : it.idx ? '1' : '') },
-      { k: 'cOnset', unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
+      { k: 'cOnset', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
       { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => sgn(it.delta) },
-      { k: 'cStatus', v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
+      { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
       { k: 'cFlag', v: (it, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
           : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>`
           : `<span class="text-xs text-slate-500">${esc(t(fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'))}</span>`) },
       { k: 'pInterview', v: (it, s, st) => (itemInterviewPending(it) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
-      { k: 'cNoMark', v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
+      { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
       { k: 'cQ1', cls: 'txt', text: (it) => it.q1 },
       { k: 'cQ2', cls: 'txt', text: (it) => it.q2 },
-      { k: 'cNoMarkWhy', cls: 'txt', text: (it) => it.run.no_mark_why },
-      { k: 'cObs', cls: 'txt', text: (it) => it.run.conductor_observations },
-      { k: 'cValid', v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
-      { k: 'cNotes', cls: 'txt-sm', text: (it) => it.run.notes },
-      { k: 'cRecording', cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
-      { k: 'cDuration', unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
-      { k: 'cUpdated', cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') }
+      { k: 'cNoMarkWhy', run: true, cls: 'txt', text: (it) => it.run.no_mark_why },
+      { k: 'cObs', run: true, cls: 'txt', text: (it) => it.run.conductor_observations },
+      { k: 'cValid', run: true, v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
+      { k: 'cNotes', run: true, cls: 'txt-sm', text: (it) => it.run.notes },
+      { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
+      { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
+      { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') }
     ];
-    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map((it, i) => {
-        const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
-        const st = runStatus(it.run), fl = model.flags.get(it.key);
-        const newGroup = i > 0 && rows[i - 1].run.participant_id !== it.run.participant_id;   // divider between participants
-        return `<tr class="clickable${newGroup ? ' grp-start' : ''}" data-run="${esc(it.key)}">${cols.map((c) => {
-          if (c.text) { const v = String(c.text(it) || ''); return `<td class="${c.cls}">${highlight(v, term)}</td>`; }
-          return `<td class="${c.cls || ''}">${c.v(it, s, st, fl)}</td>`;
-        }).join('')}</tr>`;
-      }).join('') + '</tbody>';
+    const groups = [];   // consecutive visible rows of the same run
+    rows.forEach((it) => { const last = groups.at(-1); if (last && last[0].run.id === it.run.id) last.push(it); else groups.push([it]); });
+    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
+      groups.map((g, gi) => {
+        // run-level columns are written once with rowspan; per-mark columns (Mark #, Marked, Δt, Stats, Q1, Q2…) once per mark
+        const span = g.length, cls = ['run-grp', gi > 0 && groups[gi - 1][0].run.participant_id !== g[0].run.participant_id ? 'grp-start' : '', span > 1 ? 'multi' : ''].filter(Boolean).join(' ');
+        return `<tbody class="${cls}">` + g.map((it, j) => {
+          const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
+          const st = runStatus(it.run), fl = model.flags.get(it.key);
+          return `<tr class="clickable${j ? ' sub' : ''}" data-run="${esc(it.key)}">${cols.map((c) => {
+            if (c.run && j) return '';
+            const attrs = c.run && span > 1 ? ` rowspan="${span}"` : '';
+            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}`;
+            if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
+            return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
+          }).join('')}</tr>`;
+        }).join('') + '</tbody>';
+      }).join('');
   }
 
   // ----- Qualitative tab -----
