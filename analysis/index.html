@@ -1007,8 +1007,10 @@
   function closeDelModal() { $('delModal').classList.add('hidden'); $('delModal').classList.remove('flex'); delRun = null; }
   function syncDelModal() {
     const all = document.querySelector('input[name="delScope"]:checked').value === 'participant';
-    $('delConfirmWrap').classList.toggle('hidden', !all);
-    $('delGo').disabled = all && delRun && $('delConfirm').value.trim().toUpperCase() !== delRun.participant_id.toUpperCase();
+    // test IDs (anything outside P01–P24) can be deleted without typing the ID
+    const needCode = all && delRun && !isPilot(delRun.participant_id);
+    $('delConfirmWrap').classList.toggle('hidden', !needCode);
+    $('delGo').disabled = needCode && $('delConfirm').value.trim().toUpperCase() !== delRun.participant_id.toUpperCase();
   }
   async function doDelete() {
     const r = delRun;
