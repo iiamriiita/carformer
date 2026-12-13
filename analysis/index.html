@@ -706,11 +706,8 @@
       { k: 'cMarkNo', cls: 'num', v: (it) => (it.n > 1 ? `<span class="text-sky-300 font-semibold">${it.idx}</span><span class="text-slate-500"> / ${it.n}</span>` : it.idx ? '1' : '') },
       { k: 'cOnset', run: true, edit: 'onset', unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
       { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
-      { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => sgn(it.delta) },
+      { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => `${sgn(it.delta)}${model.flags.get(it.key).outlier ? ` <span style="color:var(--status-critical)" title="${esc(t('flagOutlier'))}">✕</span>` : ''}` },   // ✕ = outlier
       { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
-      { k: 'cFlag', v: (it, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
-          : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>`
-          : `<span class="text-xs text-slate-500">${esc(t(fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'))}</span>`) },
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
       { k: 'cQ1', edit: 'q1', cls: 'txt', text: (it) => it.q1 },
       { k: 'cQ2', edit: 'q2', cls: 'txt', text: (it) => it.q2 },
@@ -1048,7 +1045,6 @@
       { h: u('cMarked'), w: 10, v: (it) => val(it.time) },
       { h: u('cDelta'), w: 9, v: (it) => val(it.delta) },
       { h: t('cStatus'), lvl: 'run', w: 10, v: (it) => statusLabel(runStatus(it.run)) },
-      { h: t('cFlag'), w: 12, v: (it) => { const fl = model.flags.get(it.key); return t(fl.outlier ? 'flagOutlier' : fl.used ? 'flagUsed' : fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'); } },
       { h: t('cNoMark'), lvl: 'run', w: 9, v: (it) => (it.run.no_moment_marked ? 'Y' : 'N') },
       { h: t('cQ1'), w: 40, v: (it) => it.q1 },
       { h: t('cQ2'), w: 40, v: (it) => it.q2 },
