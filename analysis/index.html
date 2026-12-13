@@ -43,8 +43,7 @@
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: 600; font-size: 0.8125rem; padding: 0.45rem 0.9rem; border-radius: 0.5rem; transition: background-color .15s; }
     .btn-primary { background: #38bdf8; color: #020617; } .btn-primary:hover { background: #7dd3fc; }
     .btn-danger { background: #e11d48; color: #fff; } .btn-danger:hover { background: #f43f5e; } .btn-danger:disabled { opacity: .4; cursor: not-allowed; }
-    table.sheet .pinR { position: sticky; right: 0; z-index: 2; box-shadow: -4px 0 6px -4px rgba(0,0,0,.6); text-align: center; }
-    table.sheet th.pinR { z-index: 4; }
+    table.sheet .del-col { text-align: center; }
     .del-btn { color: #94a3b8; border: 1px solid #475569; border-radius: .4rem; padding: .15rem .45rem; font-size: .8rem; }
     .del-btn:hover { color: #fda4af; border-color: #f43f5e; background: rgba(244,63,94,.12); }
     .del-opt { display: flex; gap: .7rem; align-items: flex-start; border: 1px solid #334155; border-radius: .6rem; padding: .7rem .8rem; cursor: pointer; }
@@ -350,7 +349,7 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
@@ -747,11 +746,11 @@
       { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
       { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
       { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
-      { k: 'cDel', run: true, cls: 'pinR', v: (it) => `<button type="button" class="del-btn" data-del="${esc(it.run.id)}" title="${esc(t('delBtnTitle'))}" aria-label="${esc(t('delBtnTitle'))}">🗑</button>` }
+      { k: 'cDel', run: true, cls: 'del-col', v: (it) => `<button type="button" class="del-btn" data-del="${esc(it.run.id)}" title="${esc(t('delBtnTitle'))}" aria-label="${esc(t('delBtnTitle'))}">🗑</button>` }
     ];
     const groups = [];   // consecutive visible rows of the same run
     rows.forEach((it) => { const last = groups.at(-1); if (last && last[0].run.id === it.run.id) last.push(it); else groups.push([it]); });
-    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2', 'pinR'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
+    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2', 'del-col'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
       groups.map((g, gi) => {
         // run-level columns are written once with rowspan; per-mark columns (Mark #, Marked, Δt, Stats, Q1, Q2…) once per mark
         const span = g.length, cls = ['run-grp', gi > 0 && groups[gi - 1][0].run.participant_id !== g[0].run.participant_id ? 'grp-start' : '', span > 1 ? 'multi' : ''].filter(Boolean).join(' ');
