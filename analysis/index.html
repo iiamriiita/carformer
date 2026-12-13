@@ -652,7 +652,7 @@
       `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>`).join('')
       + `<span class="pill text-slate-400 border-slate-700"><span class="order-dot">1</span> ${esc(t('orderHint'))}</span>`;
     // Columns are fixed scenarios (same as the summary table); the per-participant order is a small badge in each cell.
-    const head = `<thead><tr><th>${esc(t('cId'))}</th>${model.scenarios.map((s) => `<th>${L(s.scenario_number)}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th></tr></thead>`;
+    const head = `<thead><tr><th>${esc(t('cId'))}</th><th>${esc(t('pOrder'))}</th>${model.scenarios.map((s) => `<th>${L(s.scenario_number)}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th></tr></thead>`;
     const rows = model.pids.map((pid) => {
       const p = model.pMap.get(pid);
       const order = orderedScenariosFor(pid);
@@ -670,7 +670,7 @@
       }).join('');
       const ss = sessionState(pid);
       const done = ss === 'done' ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : ss === 'early' ? `<span class="text-amber-300">! ${esc(t('endedEarly'))}</span>` : ss ? `<span class="text-sky-300">${esc(t('inProgress'))}</span>` : '';
-      return `<tr class="${hasRuns(pid) ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
+      return `<tr class="${hasRuns(pid) ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td><td class="font-mono text-xs whitespace-nowrap text-slate-300">${esc(order.map((x) => L(x.scenario_number)).join(' → '))}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
   }
