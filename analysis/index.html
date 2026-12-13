@@ -62,8 +62,9 @@
     table.sheet td.edit { cursor: pointer; position: relative; }
     table.sheet td.edit:hover { background: #243147; box-shadow: inset 0 0 0 1px #338ced; }
     /* hover: the whole round (all its mark rows + merged cells) gets slightly darker */
-    table.sheet tbody:hover > tr > td { background: #1b2537; }
-    table.sheet td.editing, table.sheet td.editing:hover, table.sheet tbody:hover > tr > td.editing { background: #172235; box-shadow: inset 0 0 0 2px #338ced; cursor: default; }
+    table.sheet tr.hov > td:not(.pcell) { background: #1b2537; }
+    table.sheet td.pcell { border-left: 2px solid #3b4b63; }
+    table.sheet td.editing, table.sheet td.editing:hover, table.sheet tr.hov > td.editing { background: #172235; box-shadow: inset 0 0 0 2px #338ced; cursor: default; }
     table.sheet td.editing::after { content: none !important; }
     table.sheet td.editing .cell-edit { display: flex; flex-direction: column; gap: .4rem; }
     table.sheet td.editing textarea { width: 100%; min-width: 12rem; flex: 1 1 auto; min-height: 6rem; resize: vertical; white-space: pre-wrap; }
@@ -350,7 +351,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cQ3: '結尾 Q3 時機偏好', cQ4: '結尾 Q4 寧願安靜的時刻', cQ5: '結尾 Q5 其他', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
       delPTitle: '刪除整位受測者 {p}', delPSub: '{n} 個 round、{m} 個標記、報到資料和結尾訪談全部刪除',
@@ -382,7 +383,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cQ3: 'Closing Q3 timing preference', cQ4: 'Closing Q4 prefer silence', cQ5: 'Closing Q5 other', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       clickToEdit: 'Click to edit', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
       delPTitle: 'Delete participant {p} entirely', delPSub: '{n} rounds, {m} marks, check-in data and closing interview',
@@ -715,9 +716,11 @@
 
   function renderRunsTable() {
     editing = null;   // re-rendering drops any open cell editor
+    $('runsTable').dataset.hov = '';
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const term = $('fSearch').value.trim();
-    const hit = (it) => !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file].some((v) => String(v || '').toLowerCase().includes(term.toLowerCase()));
+    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.q3_timing_preference, pp.q4_silent_moments, pp.q5_other]
+      .some((v) => String(v || '').toLowerCase().includes(term.toLowerCase())); };
     const rows = model.items.filter((it) => (!fs || it.run.scenario === fs)
       && (!fp || it.run.participant_id.toUpperCase().includes(fp)) && hit(it)
       && (!fst || (fst === 'outlier' ? model.flags.get(it.key).outlier : fst === 'interview' ? itemInterviewPending(it) : runStatus(it.run) === fst)));
@@ -746,27 +749,37 @@
       { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
       { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
       { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
+      // closing interview: one answer per participant, merged over all of their rows
+      { k: 'cQ3', pp: true, edit: 'q3', tip: 'q3', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q3_timing_preference },
+      { k: 'cQ4', pp: true, edit: 'q4', tip: 'q4', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q4_silent_moments },
+      { k: 'cQ5', pp: true, edit: 'q5', tip: 'q5', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt-sm pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q5_other },
       { k: 'cDel', run: true, cls: 'del-col', v: (it) => `<button type="button" class="del-btn" data-del="${esc(it.run.id)}" title="${esc(t('delBtnTitle'))}" aria-label="${esc(t('delBtnTitle'))}">🗑</button>` }
     ];
     const groups = [];   // consecutive visible rows of the same run
     rows.forEach((it) => { const last = groups.at(-1); if (last && last[0].run.id === it.run.id) last.push(it); else groups.push([it]); });
-    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2', 'del-col'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
-      groups.map((g, gi) => {
-        // run-level columns are written once with rowspan; per-mark columns (Mark #, Marked, Δt, Stats, Q1, Q2…) once per mark
-        const span = g.length, cls = ['run-grp', gi > 0 && groups[gi - 1][0].run.participant_id !== g[0].run.participant_id ? 'grp-start' : '', span > 1 ? 'multi' : ''].filter(Boolean).join(' ');
-        return `<tbody class="${cls}">` + g.map((it, j) => {
+    const people = [];   // consecutive runs of the same participant → one <tbody>
+    groups.forEach((g) => { const last = people.at(-1); if (last && last[0][0].run.participant_id === g[0].run.participant_id) last.push(g); else people.push([g]); });
+    const cell = (c, it, s, st, fl, rowspan) => {
+      const canEdit = Boolean(c.edit) && (!c.editIf || c.editIf(it));
+      const attrs = (rowspan > 1 ? ` rowspan="${rowspan}"` : '') + (canEdit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '');
+      const k = `${c.cls || ''}${rowspan > 1 ? ' merged' : ''}${canEdit ? ' edit' : ''}`;
+      if (c.edit && !canEdit && c.locked) return `<td class="${k}"${attrs}>${c.locked(it)}</td>`;
+      if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
+      return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
+    };
+    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2', 'del-col'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}"${c.tip ? ` title="${esc(Q_FULL[c.tip][lang])}"` : ''}>${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
+      people.map((pg, pi) => {
+        // participant-level columns span all of the participant's rows; run-level columns span the run's marks; the rest is one per mark
+        const pSpan = pg.reduce((n, g) => n + g.length, 0);
+        return `<tbody class="${pi > 0 ? 'grp-start' : ''}">` + pg.map((g, gi) => g.map((it, j) => {
           const s = model.scenarios.find((x) => x.scenario === it.run.scenario);
           const st = runStatus(it.run), fl = model.flags.get(it.key);
-          return `<tr class="${j ? 'sub' : ''}" data-key="${esc(it.key)}">${cols.map((c) => {
-            if (c.run && j) return '';
-            const canEdit = Boolean(c.edit) && (!c.editIf || c.editIf(it));
-            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (canEdit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '');
-            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${canEdit ? ' edit' : ''}`;
-            if (c.edit && !canEdit && c.locked) return `<td class="${k}"${attrs}>${c.locked(it)}</td>`;
-            if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
-            return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
+          return `<tr class="${j ? 'sub' : ''}" data-key="${esc(it.key)}" data-rid="${esc(it.run.id)}">${cols.map((c) => {
+            if (c.pp) return gi === 0 && j === 0 ? cell(c, it, s, st, fl, pSpan) : '';
+            if (c.run) return j === 0 ? cell(c, it, s, st, fl, g.length) : '';
+            return cell(c, it, s, st, fl, 1);
           }).join('')}</tr>`;
-        }).join('') + '</tbody>';
+        }).join('')).join('') + '</tbody>';
       }).join('');
   }
 
@@ -880,10 +893,12 @@
   // ----- Inline cell editing in the data table -----
   let editing = null;   // { td, key, field, orig }
   const RUN_COL = { no_mark_why: 'no_mark_why', conductor_observations: 'conductor_observations', notes: 'notes' };
+  const P_COL = { q3: 'q3_timing_preference', q4: 'q4_silent_moments', q5: 'q5_other' };
   function cellValue(it, field) {
     if (field === 'q1') return it.q1;
     if (field === 'q2') return it.q2;
     if (field === 'onset') return isNum(it.run.event_onset_sec) ? String(it.run.event_onset_sec) : '';
+    if (P_COL[field]) return (model.pMap.get(it.run.participant_id) || {})[P_COL[field]] || '';
     return it.run[RUN_COL[field]] || '';
   }
   function startEdit(td) {
@@ -950,6 +965,10 @@
         Object.assign(r, patch);
         r.delta_sec = isNum(r.marked_time_sec) && isNum(r.event_onset_sec) ? Math.round((r.marked_time_sec - r.event_onset_sec) * 100) / 100 : null;
       }
+    } else if (P_COL[field]) {
+      const patch = { [P_COL[field]]: raw };
+      ({ error } = await sb.from('participants').update(patch).eq('participant_id', r.participant_id));
+      if (!error) Object.assign(model.pMap.get(r.participant_id), patch);
     } else {
       const patch = { [RUN_COL[field]]: raw, updated_at: now };
       ({ error } = await sb.from('runs').update(patch).eq('id', r.id));
@@ -1138,6 +1157,15 @@
   document.querySelectorAll('input[name="delScope"]').forEach((x) => x.addEventListener('change', syncDelModal));
   $('delConfirm').addEventListener('input', syncDelModal);
   $('delGo').addEventListener('click', doDelete);
+  // hover highlights one round (all its mark rows, incl. merged cells), not the whole participant
+  $('runsTable').addEventListener('mouseover', (e) => {
+    const tr = e.target.closest('tbody tr'); const rid = tr ? tr.dataset.rid : null;
+    if ($('runsTable').dataset.hov === rid) return;
+    $('runsTable').querySelectorAll('tr.hov').forEach((x) => x.classList.remove('hov'));
+    $('runsTable').dataset.hov = rid || '';
+    if (rid) $('runsTable').querySelectorAll(`tr[data-rid="${CSS.escape(rid)}"]`).forEach((x) => x.classList.add('hov'));
+  });
+  $('runsTable').addEventListener('mouseleave', () => { $('runsTable').querySelectorAll('tr.hov').forEach((x) => x.classList.remove('hov')); $('runsTable').dataset.hov = ''; });
   $('runsTable').addEventListener('change', (e) => { const b = e.target.closest('[data-valid]'); if (b) setRunValid(b.dataset.valid, b.checked, b); });
   $('mMarks').addEventListener('click', (e) => { const b = e.target.closest('[data-mark-key]'); if (b) openModal(b.dataset.markKey); });
   ['fScenario', 'fStatus'].forEach((id) => $(id).addEventListener('change', renderRunsTable));
