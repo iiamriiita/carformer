@@ -152,18 +152,12 @@
           <div id="chart" class="w-full"></div>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-5 gap-5">
-          <div class="card xl:col-span-3">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-base font-bold" data-i18n="progressTitle"></h2>
-              <div id="progressLegend" class="flex flex-wrap gap-2 text-[11px]"></div>
-            </div>
-            <div class="overflow-x-auto max-h-[560px] overflow-y-auto"><table class="data" id="progressTable"></table></div>
+        <div class="card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold" data-i18n="progressTitle"></h2>
+            <div id="progressLegend" class="flex flex-wrap gap-2 text-[11px]"></div>
           </div>
-          <div class="card xl:col-span-2">
-            <h2 class="text-base font-bold mb-3" data-i18n="qualityTitle"></h2>
-            <div id="qualityList" class="space-y-2 text-sm max-h-[560px] overflow-y-auto"></div>
-          </div>
+          <div class="overflow-x-auto max-h-[640px] overflow-y-auto"><table class="data" id="progressTable"></table></div>
         </div>
       </div>
 
@@ -468,7 +462,7 @@
     if (!lastLoaded) return;
     model = buildModel();
     $('loadedAt').textContent = t('loadedAt', { t: lastLoaded.toLocaleTimeString() });
-    renderKpis(); renderSummary(); renderChart(); renderProgress(); renderQuality();
+    renderKpis(); renderSummary(); renderChart(); renderProgress();
     renderFilters(); renderRunsTable(); renderPeople();
   }
 
@@ -607,37 +601,6 @@
       return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold">${esc(pid)}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
-  }
-
-  function renderQuality() {
-    const items = [];
-    const sOf = (r) => model.scenarios.find((s) => s.scenario === r.scenario);
-    model.runs.forEach((r) => {
-      const st = runStatus(r);
-      if (st === 'invalid') return;
-      if (isNum(r.delta_sec) && r.delta_sec < 0) items.push({ level: 'critical', label: t('qNeg'), r });
-      if (isNum(r.marked_time_sec) && !isNum(r.event_onset_sec)) items.push({ level: 'critical', label: t('qNoOnset'), r });
-      if (st === 'todo' && model.pMap.get(r.participant_id)?.completed_at) items.push({ level: 'warning', label: t('qTodo'), r });
-      if (r.onset_source === 'manual') items.push({ level: 'info', label: t('qManual'), r });
-    });
-    model.pids.forEach((pid) => {
-      if (!model.pMap.get(pid)?.completed_at) return;
-      model.scenarios.forEach((s) => {
-        if (!model.runByKey.has(`${pid}|${s.scenario}`)) items.push({ level: 'warning', label: t('qTodo'), r: { id: '', participant_id: pid, scenario: s.scenario } });
-      });
-    });
-    const order = { critical: 0, warning: 1, info: 2 };
-    items.sort((a, b) => order[a.level] - order[b.level] || a.r.participant_id.localeCompare(b.r.participant_id, undefined, { numeric: true }));
-    const style = {
-      critical: { icon: '✕', color: 'var(--status-critical)' },
-      warning: { icon: '!', color: 'var(--status-warning)' },
-      info: { icon: 'i', color: 'var(--text-secondary)' }
-    };
-    $('qualityList').innerHTML = items.length ? items.map((it) => `
-      <button type="button" ${it.r.id ? `data-run="${it.r.id}"` : ''} class="w-full text-left flex items-start gap-2 rounded-lg border border-slate-700 hover:bg-slate-700/40 px-3 py-2">
-        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shrink-0" style="border:1.5px solid ${style[it.level].color};color:${style[it.level].color}">${style[it.level].icon}</span>
-        <span><span class="font-semibold">${esc(it.r.participant_id)} · ${esc(scName(sOf(it.r)))}</span><br><span class="text-xs text-slate-400">${esc(it.label)}</span></span>
-      </button>`).join('') : `<div class="text-sm text-emerald-300">✓ ${esc(t('qualityOk'))}</div>`;
   }
 
   // ----- Data table tab -----
