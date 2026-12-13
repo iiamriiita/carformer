@@ -408,7 +408,7 @@
       scenarioOrder: '情境順序', orderLocked: '已有標記資料，改順序只會改顯示順序與 run 編號。', eyeTracking: '眼動檔案（如有）', technicalIssues: '技術問題',
       nextScenario1: '開始情境 1', checkinMissing: '請先填完：{f}', checkinNeed: '報到資料還沒填完',
       stepCheckin: '報到', stepDone: '完成', stepClosing: '結尾訪談', stepScenario: '情境',
-      statusTodo: '未開始', statusMarked: '已標記', statusNoMark: '未標記', statusInvalid: '無效', statusDone: '完成',
+      statusTodo: '未開始', statusMarked: '已標記', statusNoMark: '未標記', statusInvalid: '無效', statusDone: '完成', statusEarly: '提前結束',
       markInvalid: '此 run 無效（技術問題等）',
       stepA: '1. 載入錄影、確認事件發生時間', loadVideo: '選擇錄影檔', noVideo: '請先選擇這個情境的駕駛錄影（影片只在這台電腦播放，不會上傳）',
       reloadVideo: '上次的檔案：{f}（重新整理後需要再選一次）',
@@ -442,7 +442,7 @@
       scenarioOrder: 'Scenario order', orderLocked: 'Marks already exist; changing the order only changes display order and run numbers.', eyeTracking: 'Eye-tracking file (if any)', technicalIssues: 'Technical issues',
       nextScenario1: 'Start scenario 1', checkinMissing: 'Please complete: {f}', checkinNeed: 'Check-in is not complete',
       stepCheckin: 'Check-in', stepDone: 'Finish', stepClosing: 'Closing interview', stepScenario: 'Scenario',
-      statusTodo: 'Not started', statusMarked: 'Marked', statusNoMark: 'No mark', statusInvalid: 'Invalid', statusDone: 'Done',
+      statusTodo: 'Not started', statusMarked: 'Marked', statusNoMark: 'No mark', statusInvalid: 'Invalid', statusDone: 'Done', statusEarly: 'Ended early',
       markInvalid: 'Run invalid (technical issue etc.)',
       stepA: '1. Load recording & confirm event onset', loadVideo: 'Choose recording', noVideo: 'Choose this scenario’s driving recording first (it plays on this computer only and is never uploaded)',
       reloadVideo: 'Last file: {f} (choose it again after a page reload)',
@@ -993,17 +993,20 @@
     const items = [{ label: t('stepCheckin'), status: checkinMissing().length ? 'todo' : 'done' }];
     // circle = order (1, 2, 3); label = scenario letter + name
     orderedScenarios().forEach((s, i) => items.push({ label: `${L(s.scenario_number)}. ${lang === 'zh' ? s.name_zh : s.name_en}`, mark: String(i + 1), status: runStatus(s.scenario) }));
-    items.push({ label: t('stepDone'), status: state.participant.completed_at ? 'done' : 'todo' });
-    const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone') };
-    const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300' };
+    // Finish is green only when every scenario is done; ending early shows an amber "!"
+    const allDone = orderedScenarios().every((s) => runStatus(s.scenario) !== 'todo');
+    items.push({ label: t('stepDone'), status: !state.participant.completed_at ? 'todo' : allDone ? 'done' : 'early' });
+    const statusText = { todo: t('statusTodo'), marked: t('statusMarked'), nomark: t('statusNoMark'), invalid: t('statusInvalid'), done: t('statusDone'), early: t('statusEarly') };
+    const statusColor = { todo: 'text-slate-500', marked: 'text-emerald-300', nomark: 'text-amber-300', invalid: 'text-rose-300', done: 'text-emerald-300', early: 'text-amber-300' };
     const circle = {
       todo: 'border-slate-600 bg-slate-900 text-slate-400',
       marked: 'border-emerald-400 bg-emerald-500 text-slate-950',
       done: 'border-emerald-400 bg-emerald-500 text-slate-950',
       nomark: 'border-amber-400 bg-amber-400/15 text-amber-300',
-      invalid: 'border-rose-400 bg-rose-500/15 text-rose-300'
+      invalid: 'border-rose-400 bg-rose-500/15 text-rose-300',
+      early: 'border-amber-400 bg-amber-400/15 text-amber-300'
     };
-    const icon = (it) => ({ marked: '✓', done: '✓', nomark: '–', invalid: '✕' })[it.status] || it.mark || '';
+    const icon = (it) => ({ marked: '✓', done: '✓', nomark: '–', invalid: '✕', early: '!' })[it.status] || it.mark || '';
     const active = Math.min(state.step, items.length - 1);
     const doneish = (st) => st !== 'todo';
     $('stepper').innerHTML = `<ol class="flex items-start">${items.map((it, i) => {
