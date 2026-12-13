@@ -306,6 +306,8 @@
   <!-- PARTICIPANT MARKING OVERLAY (full screen, no numbers shown)            -->
   <!-- ===================================================================== -->
   <div id="markOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <button type="button" id="exitMarkBtn" tabindex="-1" onmousedown="event.preventDefault()" onclick="exitMarking()"
+      class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-900/90 text-slate-200 text-sm font-semibold hover:bg-slate-800 hover:border-slate-400">✕ 結束標記 · Exit</button>
     <div id="instrHeader" class="text-center pt-4 pb-2 px-4">
       <div class="text-lg sm:text-xl font-semibold text-slate-100" data-q="instr" data-lang="zh"></div>
       <div class="text-sm sm:text-base text-slate-400" data-q="instr" data-lang="en"></div>
@@ -345,7 +347,6 @@
         <button type="button" class="btn btn-go" onclick="confirmReview()">✓ 確認完成 Done · Enter</button>
       </div>
     </div>
-    <div class="text-center py-2 text-xs text-slate-600"><span data-i18n="overlayEsc"></span></div>
   </div>
 
   <script>
@@ -417,14 +418,14 @@
       eventOnset: '事件發生時間 Event onset (s)', setOnsetNow: '設為目前時間', restoreDefault: '還原預設值', saveAsDefault: '存為此情境的預設值',
       onsetPreset: '來源：預設值', onsetManual: '來源：手動修正', onsetNone: '此情境尚未設定預設值，請在影片上找出事件時間', onsetDefaultIs: '預設值 {v}s',
       tlOnset: 'E = 事件發生時間', tlMarks: '1、2… = 受測者標記', tlDragHint: '拖曳可以移動；點空白處跳到那裡',
-      stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會切成全螢幕，只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記；看的時候可以按 P 暫停、← → 倒退快轉。影片結束後受測者可以在時間軸上檢查、微調、刪除或新增標記，按「確認完成」才結束。研究人員按 Esc 可提前結束。',
+      stepB: '2. 受測者標記', stepBHint: '按下按鈕後畫面會被影片蓋滿（想要真的全螢幕可自行按 F11 / ⌃⌘F），只顯示影片與提示，不顯示任何時間。受測者按空白鍵開始播放，再按空白鍵標記；看的時候可以按 P 暫停、← → 倒退快轉。影片結束後受測者可以在時間軸上檢查、微調、刪除或新增標記，按「確認完成」才結束。研究人員按 Esc 可提前結束。',
       startMarking: '開始受測者標記（全螢幕）', redoMarking: '重新標記', markedTime: 'Marked time（最早的標記）', allMarks: '全部標記',
       noMomentMarked: '受測者沒有標記任何時刻（No moment marked）',
       stepC: '3. 研究人員備註（選填）', stepCHint: '訪談（Q1–Q5）不用現在填，之後在分析頁補。這裡只記當下觀察到的事。', observations: 'Conductor observations', notes: 'Notes',
       back: '上一步', nextScenario: '下一個情境', toClosing: '前往結尾訪談',
       closingTitle: '結尾訪談', finishSession: '完成 Session',
       doneTitle: 'Session 完成', backToLast: '回到情境 3', doneInterviewNote: '訪談回答（Q1–Q5）請之後由研究團隊補填。', nextParticipant: '下一位受測者',
-      overlayEsc: '研究人員：按 Esc 結束',
+      overlayEsc: '研究人員：右上角「結束標記」或 Esc 可結束',
       syncOffline: '未連線', syncSignedOut: '未登入', syncIdle: '已連線', syncing: '同步中…', syncFailed: '同步失敗（{n} 筆待同步）', syncPending: '{n} 筆待同步', syncSaved: '已全部存到雲端 {t}',
       redoConfirm: '確定要清除這個情境的所有標記並重新開始嗎？', exitConfirm: '要結束受測者標記嗎？目前的標記會保留。',
       needVideo: '請先選擇錄影檔。', needOnset: '尚未設定事件發生時間，仍要開始嗎？', defaultSaved: '已存為 {s} 的預設事件時間：{v}s',
@@ -451,14 +452,14 @@
       eventOnset: 'Event onset (s)', setOnsetNow: 'Set to current time', restoreDefault: 'Restore default', saveAsDefault: 'Save as scenario default',
       onsetPreset: 'Source: default', onsetManual: 'Source: manually corrected', onsetNone: 'No default set for this scenario yet — find the event in the video', onsetDefaultIs: 'Default {v}s',
       tlOnset: 'E = event onset', tlMarks: '1, 2… = participant marks', tlDragHint: 'Drag to move; click the bar to jump',
-      stepB: '2. Participant marking', stepBHint: 'The screen switches to full screen showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark; P pauses and ← → rewind/skip. After the video they can check, adjust, delete or add marks on a timeline and press Done. Researchers press Esc to stop early.',
+      stepB: '2. Participant marking', stepBHint: 'The video covers the page (press F11 / ⌃⌘F yourself for true full screen), showing only the video and instructions — no times. The participant presses SPACE to start, then SPACE to mark; P pauses and ← → rewind/skip. After the video they can check, adjust, delete or add marks on a timeline and press Done. Researchers press Esc to stop early.',
       startMarking: 'Start participant marking (full screen)', redoMarking: 'Redo marking', markedTime: 'Marked time (earliest mark)', allMarks: 'All marks',
       noMomentMarked: 'Participant marked no moment',
       stepC: '3. Researcher notes (optional)', stepCHint: 'Interview answers (Q1–Q5) are filled in later on the analysis page. Only note what you observe now.', observations: 'Conductor observations', notes: 'Notes',
       back: 'Back', nextScenario: 'Next scenario', toClosing: 'Go to closing interview',
       closingTitle: 'Closing interview', finishSession: 'Finish session',
       doneTitle: 'Session complete', backToLast: 'Back to scenario 3', doneInterviewNote: 'Interview answers (Q1–Q5) are filled in later by the study team.', nextParticipant: 'Next participant',
-      overlayEsc: 'Researcher: press Esc to stop',
+      overlayEsc: 'Researcher: use Exit (top right) or Esc to stop',
       syncOffline: 'Offline', syncSignedOut: 'Signed out', syncIdle: 'Connected', syncing: 'Syncing…', syncFailed: 'Sync failed ({n} pending)', syncPending: '{n} pending', syncSaved: 'All saved to cloud {t}',
       redoConfirm: 'Clear all marks for this scenario and start again?', exitConfirm: 'Stop participant marking? Marks so far are kept.',
       needVideo: 'Choose a recording first.', needOnset: 'Event onset is not set yet. Start anyway?', defaultSaved: 'Saved as default onset for {s}: {v}s',
@@ -1286,8 +1287,7 @@
     $('reviewPanel').classList.add('hidden');
     $('pTimelineWrap').classList.add('hidden');
     $('pausedBadge').classList.add('hidden');
-    overlay.classList.remove('hidden');
-    if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+    overlay.classList.remove('hidden');   // covers the page; no browser full-screen (leaving it shrank the window)
   }
 
   // Remove a mark everywhere (local list, pending upload, and the cloud copy if it was uploaded)
@@ -1338,7 +1338,6 @@
     marking.active = false;
     pv.pause();
     overlay.classList.add('hidden');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const sc = marking.scenario;
     const run = state.runs[sc];
     if (run && !(state.marks[sc] || []).length) {
@@ -1388,7 +1387,7 @@
     duration: () => pv.duration || 0,
     time: () => pv.currentTime || 0,
     seek: (tt) => { pv.currentTime = tt; },
-    pins: () => marksByTime(marking.scenario).map((m, i) => ({ id: m.id, kind: 'mark', time: m.time_sec, label: i + 1 })),
+    pins: () => marksByTime(marking.scenario).map((m) => ({ id: m.id, kind: 'mark', time: m.time_sec, label: '' })),   // plain green dots, no numbers
     selected: () => marking.sel,
     onSelect: (id) => selectMark(id),
     movePin: (id, tt, final) => {
@@ -1432,14 +1431,12 @@
     renderTimeline();
   }
   function confirmReview() { endMarking(); }
+  // Exit button / Esc: after the video it just confirms; while watching it asks first (marks so far are kept)
+  function exitMarking() {
+    if (!marking.active) return;
+    if (marking.phase === 'review' || confirm(t('exitConfirm'))) endMarking();
+  }
 
-  document.addEventListener('fullscreenchange', () => {
-    // Leaving full screen with Esc ends marking (after confirmation); marks so far are kept
-    if (!document.fullscreenElement && marking.active) {
-      if (confirm(t('exitConfirm'))) endMarking();
-      else if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
-    }
-  });
 
   // ===========================================================================
   // KEYBOARD
@@ -1465,11 +1462,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') togglePageMenu(false);
     if (marking.active) {
-      if (e.code === 'Escape' && !document.fullscreenElement) {
-        e.preventDefault();
-        if (confirm(t('exitConfirm'))) endMarking();
-        return;
-      }
+      if (e.code === 'Escape') { e.preventDefault(); exitMarking(); return; }
       if (['Space', 'ArrowLeft', 'ArrowRight', 'Enter', 'Delete', 'Backspace', 'KeyA', 'KeyP'].includes(e.code)) e.preventDefault();
       if (marking.phase === 'ready') {
         if (e.code === 'Space' && !e.repeat) { marking.phase = 'play'; setOverlayPrompt('ready', false); $('pTimelineWrap').classList.remove('hidden'); pv.play(); renderTimeline(); }
