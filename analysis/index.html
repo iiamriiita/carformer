@@ -350,7 +350,7 @@
       delPTitle: '刪除整位受測者 {p}', delPSub: '{n} 個 round、{m} 個標記、報到資料和結尾訪談全部刪除',
       delConfirmLbl: '請輸入 {p} 確認', delWarn: '刪除後無法復原。建議先匯出 Excel 備份。', delGo: '刪除', deleted: '已刪除', validSaved: '已更新 Run valid', flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
-      orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
+      orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', endedEarly: '提前結束', notStartedList: '尚未開始：',
       corrections: '修正', interviewTitle: '情境訪談（之後補填）', interviewPending: '訪談待補', kpiInterviewSub: '點此查看', pInterview: '訪談', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
       saved: '已儲存', saveFailed: '儲存失敗：{e}', loadFailed: '載入失敗：{e}', schemaMissing: '資料庫還沒更新：請先在 Supabase SQL Editor 執行 supabase/schema.sql。',
       loadedAt: '更新於 {t}', marks: '全部標記', onsetSrcPreset: '預設值', onsetSrcManual: '手動修正', noAnswer: '（未填）', exported: '已匯出 {f}'
@@ -382,7 +382,7 @@
       delPTitle: 'Delete participant {p} entirely', delPSub: '{n} rounds, {m} marks, check-in data and closing interview',
       delConfirmLbl: 'Type {p} to confirm', delWarn: 'This cannot be undone. Export to Excel first if you want a backup.', delGo: 'Delete', deleted: 'Deleted', validSaved: 'Run valid updated', flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
-      orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
+      orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', endedEarly: 'Ended early', notStartedList: 'Not started: ',
       corrections: 'Corrections', interviewTitle: 'Scenario interview (fill in afterwards)', interviewPending: 'Interview to fill', kpiInterviewSub: 'click to view', pInterview: 'Interview', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
       saved: 'Saved', saveFailed: 'Save failed: {e}', loadFailed: 'Could not load: {e}', schemaMissing: 'Database not set up yet: run supabase/schema.sql in the Supabase SQL Editor first.',
       loadedAt: 'Updated {t}', marks: 'All marks', onsetSrcPreset: 'default', onsetSrcManual: 'manual', noAnswer: '(empty)', exported: 'Exported {f}'
@@ -691,7 +691,8 @@
           <div class="flex items-center gap-2"><span class="order-dot" title="${esc(t('orderTitle', { n: pos }))}">${pos || ''}</span>
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
       }).join('');
-      const done = !p ? '' : p.completed_at ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : `<span class="text-sky-300">${esc(t('inProgress'))}</span>`;
+      const ss = sessionState(pid);
+      const done = ss === 'done' ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : ss === 'early' ? `<span class="text-amber-300">! ${esc(t('endedEarly'))}</span>` : ss ? `<span class="text-sky-300">${esc(t('inProgress'))}</span>` : '';
       return `<tr class="${p ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
@@ -791,6 +792,13 @@
     if (st === 'nomark') return !String(it.run.no_mark_why || '').trim();
     return false;
   }
+  // Completed only when the session was finished AND all three scenarios have a result (marked / no mark / invalid)
+  function sessionState(pid) {
+    const p = model.pMap.get(pid);
+    if (!p) return '';
+    const allDone = model.scenarios.every((s) => runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'notstarted' && runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'todo');
+    return p.completed_at ? (allDone ? 'done' : 'early') : 'progress';
+  }
   function overallPending(p) { return Boolean(p && p.completed_at) && !String(p.q3_timing_preference || '').trim(); }
   function pendingFor(pid) {
     return model.items.filter((it) => it.run.participant_id === pid && itemInterviewPending(it)).length + (overallPending(model.pMap.get(pid)) ? 1 : 0);
@@ -809,7 +817,7 @@
       <tr class="clickable" data-pid="${esc(p.participant_id)}"><td class="font-semibold">${esc(p.participant_id)}</td><td class="whitespace-nowrap">${esc(p.session_date || '')} ${esc(String(p.start_time || '').slice(0, 5))}</td>
       <td>${esc(p.conductor || '')}</td><td>${esc(p.note_taker || '')}</td><td>${yn(p.consent_signed)}</td><td>${yn(p.recording_consent)}</td><td>${yn(p.practice_done)}</td>
       <td class="font-mono text-xs whitespace-nowrap">${esc(orderLetters(p.scenario_order))}</td><td class="text-xs">${esc(p.technical_issues || '')}</td>
-      <td>${p.completed_at ? '<span class="text-emerald-300">✓</span>' : ''}</td>
+      <td>${sessionState(p.participant_id) === 'done' ? '<span class="text-emerald-300">✓</span>' : sessionState(p.participant_id) === 'early' ? `<span class="text-amber-300">! ${esc(t('endedEarly'))}</span>` : ''}</td>
       <td>${interviewPill(pendingFor(p.participant_id))}</td></tr>`).join('') + '</tbody>';
   }
 
@@ -1026,6 +1034,7 @@
         res = await sb.from('runs').delete().in('id', runIds); if (res.error) throw res.error;
       }
       if (all) { const res = await sb.from('participants').delete().eq('participant_id', pid); if (res.error) throw res.error; }
+      else { const res = await sb.from('participants').update({ completed_at: null }).eq('participant_id', pid); if (res.error) throw res.error; }   // a round is missing → session no longer complete
     } catch (err) {
       $('delGo').disabled = false;
       showToast(t('saveFailed', { e: err.message || String(err) }), 'error');
@@ -1034,6 +1043,7 @@
     data.marks = data.marks.filter((m) => !runIds.includes(m.run_id));
     data.runs = data.runs.filter((x) => !runIds.includes(x.id));
     if (all) data.participants = data.participants.filter((p) => p.participant_id !== pid);
+    else data.participants.filter((p) => p.participant_id === pid).forEach((p) => { p.completed_at = null; });
     closeDelModal();
     render();
     showToast(`${t('deleted')}：${all ? pid : `${pid} · ${r.scenario}`}`, 'success');
