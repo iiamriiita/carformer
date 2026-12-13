@@ -147,7 +147,6 @@
         <nav class="flex flex-wrap" id="tabs">
           <button type="button" class="tab" data-tab="overview" data-i18n="tabOverview"></button>
           <button type="button" class="tab" data-tab="table" data-i18n="tabTable"></button>
-          <button type="button" class="tab" data-tab="people" data-i18n="tabPeople"></button>
         </nav>
         <label class="flex items-center gap-2 text-xs text-slate-300 pb-2 cursor-pointer">
           <input type="checkbox" id="pilotToggle" class="w-4 h-4 accent-sky-400" />
@@ -190,6 +189,11 @@
           </div>
           <div class="overflow-x-auto max-h-[640px] overflow-y-auto"><table class="data" id="progressTable"></table></div>
         </div>
+
+        <div class="card">
+          <h2 class="text-base font-bold mb-3" data-i18n="checkinTitle"></h2>
+          <div class="overflow-x-auto"><table class="data" id="peopleTable"></table></div>
+        </div>
       </div>
 
       <!-- TAB: DATA TABLE -->
@@ -206,13 +210,6 @@
       </div>
 
       <!-- TAB: PARTICIPANTS -->
-      <div id="tab-people" class="hidden space-y-5">
-        <div class="card !p-0 overflow-x-auto"><table class="data" id="peopleTable"></table></div>
-        <div>
-          <h2 class="text-base font-bold mb-3" data-i18n="overallTitle"></h2>
-          <div id="overallList" class="space-y-3"></div>
-        </div>
-      </div>
     </section>
   </main>
 
@@ -328,7 +325,7 @@
   const I18N = {
     zh: {
       appSubtitle: '分析頁 · 研究團隊', navExperiment: '實驗頁', navExperimentSub: '進行實驗、受測者標記', navAnalysis: '分析頁', navAnalysisSub: '目前所在頁面', refresh: '重新整理', exportXlsx: '匯出 Excel', exportCsv: '匯出 CSV', signOut: '登出', signIn: '登入', password: '密碼', loginTitle: '研究人員登入',
-      tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者',
+      tabOverview: '總覽', tabTable: '資料表', tabQual: '質性回答', tabPeople: '受測者', checkinTitle: '受測者報到資料',
       includePilot: '包含測試資料（P01–P24 以外的編號）', testBadge: '測試',
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
@@ -346,7 +343,7 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cQ3: '結尾 Q3 時機偏好', cQ4: '結尾 Q4 寧願安靜的時刻', cQ5: '結尾 Q5 其他', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
@@ -360,7 +357,7 @@
     },
     en: {
       appSubtitle: 'Analysis · study team', navExperiment: 'Experiment page', navExperimentSub: 'Run sessions and participant marking', navAnalysis: 'Analysis page', navAnalysisSub: 'You are here', refresh: 'Refresh', exportXlsx: 'Export Excel', exportCsv: 'Export CSV', signOut: 'Sign out', signIn: 'Sign in', password: 'Password', loginTitle: 'Researcher sign-in',
-      tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants',
+      tabOverview: 'Overview', tabTable: 'Data table', tabQual: 'Qualitative', tabPeople: 'Participants', checkinTitle: 'Participant check-in',
       includePilot: 'Include test data (IDs other than P01–P24)', testBadge: 'Test',
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
@@ -378,7 +375,7 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
+      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cQ3: 'Closing Q3 timing preference', cQ4: 'Closing Q4 prefer silence', cQ5: 'Closing Q5 other', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       clickToEdit: 'Click to edit', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
@@ -803,7 +800,7 @@
       : `<span class="text-xs text-emerald-300">✓</span>`;
   }
 
-  // ----- Participants tab -----
+  // ----- Participant check-in table (overview) -----
   function renderPeople() {
     const yn = (v) => v === true ? '<span class="text-emerald-300">Y</span>' : v === false ? '<span class="text-slate-500">N</span>' : '';
     const ps = model.pids.map((pid) => model.pMap.get(pid)).filter(Boolean);
@@ -814,12 +811,6 @@
       <td class="font-mono text-xs whitespace-nowrap">${esc(orderLetters(p.scenario_order))}</td><td class="text-xs">${esc(p.technical_issues || '')}</td>
       <td>${p.completed_at ? '<span class="text-emerald-300">✓</span>' : ''}</td>
       <td>${interviewPill(pendingFor(p.participant_id))}</td></tr>`).join('') + '</tbody>';
-    $('overallList').innerHTML = ps.map((p) => `
-      <div class="card !p-4 space-y-2 cursor-pointer hover:border-slate-500" data-pid="${esc(p.participant_id)}">
-        <div class="flex items-center justify-between"><span class="font-semibold">${esc(p.participant_id)}</span>${overallPending(p) ? interviewPill(1) : ''}</div>
-      ${[['q3', 'q3_timing_preference'], ['q4', 'q4_silent_moments'], ['q5', 'q5_other']].map(([k, col]) => `
-        <div><div class="text-[11px] text-slate-400">${esc(Q[k][lang])}</div><div class="text-sm whitespace-pre-wrap ${p[col] ? '' : 'text-slate-500'}">${esc(p[col] || t('noAnswer'))}</div></div>`).join('')}
-      </div>`).join('') || `<div class="text-sm text-slate-500">${esc(t('noData'))}</div>`;
   }
 
   // ===========================================================================
@@ -1142,7 +1133,7 @@
   function setTab(name) {
     activeTab = name;
     document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
-    ['overview', 'table', 'people'].forEach((n) => $(`tab-${n}`).classList.toggle('hidden', n !== name));
+    ['overview', 'table'].forEach((n) => $(`tab-${n}`).classList.toggle('hidden', n !== name));
     if (name === 'overview' && model) renderChart();
   }
   document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
