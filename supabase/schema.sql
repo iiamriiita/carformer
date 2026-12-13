@@ -89,6 +89,16 @@ create table if not exists public.marks (
   created_at  timestamptz not null default now()
 );
 
+-- 結尾訪談合併成一個 Closing interview note（舊的 Q3–Q5 內容搬進來，只在還沒填時）
+alter table public.participants add column if not exists closing_notes text not null default '';
+update public.participants
+set closing_notes = concat_ws(E'\n',
+      nullif('Q3: ' || nullif(trim(coalesce(q3_timing_preference, '')), ''), 'Q3: '),
+      nullif('Q4: ' || nullif(trim(coalesce(q4_silent_moments, '')), ''), 'Q4: '),
+      nullif('Q5: ' || nullif(trim(coalesce(q5_other, '')), ''), 'Q5: '))
+where closing_notes = ''
+  and (coalesce(q3_timing_preference, '') <> '' or coalesce(q4_silent_moments, '') <> '' or coalesce(q5_other, '') <> '');
+
 -- 每個標記各自一筆：各有自己的 Q1、Q2（之後在分析頁補填）
 alter table public.marks add column if not exists q1_why           text not null default '';
 alter table public.marks add column if not exists q2_earlier_later text not null default '';

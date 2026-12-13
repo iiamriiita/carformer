@@ -297,7 +297,8 @@
     nomark: { zh: '這個情境中你沒有標記任何時刻，可以說明原因嗎？', en: "You didn't mark any moments here; could you explain why?" },
     q3: { zh: '您會希望助理依情境不同而在不同時間說話嗎？為什麼？如果所有情境都用同一個時間點呢？', en: 'Do you have a preference regarding when the agent should speak across these three different scenarios? Why is that? What if the same moment were used in all scenarios?' },
     q4: { zh: '有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？為什麼？', en: 'Are there any moments where, even though you feel uncomfortable, you would prefer the agent not to speak up? Why?' },
-    q5: { zh: '還有其他想分享的嗎？', en: 'Is there anything else you would like to share?' }
+    q5: { zh: '還有其他想分享的嗎？', en: 'Is there anything else you would like to share?' },
+    closing: { zh: 'Q3 您會希望助理依情境不同而在不同時間說話嗎？\nQ4 有沒有哪個時刻您覺得不舒服，但仍希望助理保持安靜？\nQ5 還有其他想分享的嗎？', en: 'Q3 Timing preference across the scenarios?\nQ4 Moments you felt uncomfortable but preferred silence?\nQ5 Anything else?' }
   };
 
   const I18N = {
@@ -322,8 +323,8 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: '其他 Note', cMarkNo: '標記 #', cQ3: '結尾 Q3 時機偏好', cQ4: '結尾 Q4 寧願安靜的時刻', cQ5: '結尾 Q5 其他', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
-      clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: '其他 Note', cMarkNo: '標記 #', cClosing: 'Closing interview note', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
+      clickToEdit: '點一下編輯', schemaRerun: '請先在 Supabase 重新執行 supabase/schema.sql', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
       delPTitle: '刪除整位受測者 {p}', delPSub: '{n} 個 round、{m} 個標記、報到資料和結尾訪談全部刪除',
       delConfirmLbl: '請輸入 {p} 確認', delWarn: '刪除後無法復原。建議先匯出 Excel 備份。', delGo: '刪除', deleted: '已刪除', validSaved: '已更新 Run valid', flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
@@ -354,8 +355,8 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Other notes', cMarkNo: 'Mark #', cQ3: 'Closing Q3 timing preference', cQ4: 'Closing Q4 prefer silence', cQ5: 'Closing Q5 other', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
-      clickToEdit: 'Click to edit', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Other notes', cMarkNo: 'Mark #', cClosing: 'Closing interview note', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
+      clickToEdit: 'Click to edit', schemaRerun: 're-run supabase/schema.sql in Supabase first', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
       delPTitle: 'Delete participant {p} entirely', delPSub: '{n} rounds, {m} marks, check-in data and closing interview',
       delConfirmLbl: 'Type {p} to confirm', delWarn: 'This cannot be undone. Export to Excel first if you want a backup.', delGo: 'Delete', deleted: 'Deleted', validSaved: 'Run valid updated', flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
@@ -691,7 +692,7 @@
     $('runsTable').dataset.hov = '';
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const term = $('fSearch').value.trim();
-    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.q3_timing_preference, pp.q4_silent_moments, pp.q5_other]
+    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.closing_notes]
       .some((v) => String(v || '').toLowerCase().includes(term.toLowerCase())); };
     const rows = model.items.filter((it) => (!fs || it.run.scenario === fs)
       && (!fp || it.run.participant_id.toUpperCase().includes(fp)) && hit(it)
@@ -722,9 +723,7 @@
       { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
       { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
       // closing interview: one answer per participant, merged over all of their rows
-      { k: 'cQ3', pp: true, edit: 'q3', tip: 'q3', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q3_timing_preference },
-      { k: 'cQ4', pp: true, edit: 'q4', tip: 'q4', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q4_silent_moments },
-      { k: 'cQ5', pp: true, edit: 'q5', tip: 'q5', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt-sm pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).q5_other },
+      { k: 'cClosing', pp: true, edit: 'closing', tip: 'closing', editIf: (it) => model.pMap.has(it.run.participant_id), cls: 'txt pcell', text: (it) => (model.pMap.get(it.run.participant_id) || {}).closing_notes },
       { k: 'cDel', run: true, cls: 'del-col', v: (it) => `<button type="button" class="del-btn" data-del="${esc(it.run.id)}" title="${esc(t('delBtnTitle'))}" aria-label="${esc(t('delBtnTitle'))}">🗑</button>` }
     ];
     const groups = [];   // consecutive visible rows of the same run
@@ -778,7 +777,7 @@
     const allDone = model.scenarios.every((s) => runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'notstarted' && runStatus(model.runByKey.get(`${pid}|${s.scenario}`)) !== 'todo');
     return p.completed_at ? (allDone ? 'done' : 'early') : 'progress';
   }
-  function overallPending(p) { return Boolean(p && p.completed_at) && !String(p.q3_timing_preference || '').trim(); }
+  function overallPending(p) { return Boolean(p && p.completed_at) && !String(p.closing_notes || '').trim(); }
   function pendingFor(pid) {
     return model.items.filter((it) => it.run.participant_id === pid && itemInterviewPending(it)).length + (overallPending(model.pMap.get(pid)) ? 1 : 0);
   }
@@ -854,7 +853,7 @@
   // ----- Inline cell editing in the data table -----
   let editing = null;   // { td, key, field, orig }
   const RUN_COL = { no_mark_why: 'no_mark_why', conductor_observations: 'conductor_observations', notes: 'notes' };
-  const P_COL = { q3: 'q3_timing_preference', q4: 'q4_silent_moments', q5: 'q5_other' };
+  const P_COL = { closing: 'closing_notes' };
   function cellValue(it, field) {
     if (field === 'q1') return it.q1;
     if (field === 'q2') return it.q2;
@@ -937,7 +936,7 @@
     }
     if (error) {
       td.querySelectorAll('button').forEach((b) => { b.disabled = false; });
-      showToast(error.full ? error.message : t('saveFailed', { e: error.message }), 'error');
+      showToast(error.full ? error.message : t('saveFailed', { e: error.message }) + (/schema cache|column/i.test(error.message) ? ` — ${t('schemaRerun')}` : ''), 'error');
       return;
     }
     editing = null;
@@ -1060,9 +1059,7 @@
       { h: t('cRecording'), lvl: 'run', w: 22, v: (it) => it.run.recording_file || '' },
       { h: u('cDuration'), lvl: 'run', w: 10, v: (it) => val(it.run.video_duration_sec) },
       { h: t('cUpdated'), lvl: 'run', w: 20, v: (it) => (it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
-      { h: t('cQ3'), lvl: 'p', w: 40, v: (it) => P(it).q3_timing_preference || '' },
-      { h: t('cQ4'), lvl: 'p', w: 40, v: (it) => P(it).q4_silent_moments || '' },
-      { h: t('cQ5'), lvl: 'p', w: 30, v: (it) => P(it).q5_other || '' }
+      { h: t('cClosing'), lvl: 'p', w: 50, v: (it) => P(it).closing_notes || '' }
     ];
     const dataRows = [cols.map((c) => c.h)];
     const merges = [];
