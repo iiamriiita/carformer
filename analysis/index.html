@@ -43,6 +43,7 @@
     .del-btn { color: #94a3b8; border: 1px solid #475569; border-radius: .4rem; padding: .15rem .45rem; font-size: .8rem; }
     .del-btn:hover { color: #fda4af; border-color: #f43f5e; background: rgba(244,63,94,.12); }
     .del-opt { display: flex; gap: .7rem; align-items: flex-start; border: 1px solid #334155; border-radius: .6rem; padding: .7rem .8rem; cursor: pointer; }
+    .del-opt.hidden { display: none; }
     .del-opt:has(input:checked) { border-color: #f43f5e; background: rgba(244,63,94,.08); }
     .btn-ghost { background: #334155; color: #f1f5f9; border: 1px solid #475569; } .btn-ghost:hover { background: #475569; }
     .tab { padding: 0.5rem 0.9rem; font-size: 0.8125rem; font-weight: 600; color: #94a3b8; border-bottom: 2px solid transparent; }
@@ -216,7 +217,7 @@
         <button type="button" class="text-slate-400 hover:text-white text-xl leading-none" onclick="closeDelModal()">×</button>
       </div>
       <div class="space-y-2">
-        <label class="del-opt"><input type="radio" name="delScope" value="run" class="mt-1 accent-rose-500" checked /><div><div class="font-semibold text-sm" id="delRunTitle"></div><div class="text-xs text-slate-400" id="delRunSub"></div></div></label>
+        <label class="del-opt" id="delRunOpt"><input type="radio" name="delScope" value="run" class="mt-1 accent-rose-500" checked /><div><div class="font-semibold text-sm" id="delRunTitle"></div><div class="text-xs text-slate-400" id="delRunSub"></div></div></label>
         <label class="del-opt"><input type="radio" name="delScope" value="participant" class="mt-1 accent-rose-500" /><div><div class="font-semibold text-sm" id="delPTitle"></div><div class="text-xs text-slate-400" id="delPSub"></div></div></label>
       </div>
       <div id="delConfirmWrap" class="hidden"><label class="lbl" id="delConfirmLbl"></label><input type="text" id="delConfirm" class="field font-mono" autocomplete="off" /></div>
@@ -652,7 +653,7 @@
       `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>`).join('')
       + `<span class="pill text-slate-400 border-slate-700"><span class="order-dot">1</span> ${esc(t('orderHint'))}</span>`;
     // Columns are fixed scenarios (same as the summary table); the per-participant order is a small badge in each cell.
-    const head = `<thead><tr><th>${esc(t('cId'))}</th><th>${esc(t('pOrder'))}</th>${model.scenarios.map((s) => `<th>${L(s.scenario_number)}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th></tr></thead>`;
+    const head = `<thead><tr><th>${esc(t('cId'))}</th><th>${esc(t('pOrder'))}</th>${model.scenarios.map((s) => `<th>${L(s.scenario_number)}. ${esc(scName(s))}</th>`).join('')}<th>${esc(t('pDone'))}</th><th class="text-center">${esc(t('cDel'))}</th></tr></thead>`;
     const rows = model.pids.map((pid) => {
       const p = model.pMap.get(pid);
       const order = orderedScenariosFor(pid);
@@ -670,7 +671,7 @@
       }).join('');
       const ss = sessionState(pid);
       const done = ss === 'done' ? `<span class="text-emerald-300">✓ ${esc(t('completed'))}</span>` : ss === 'early' ? `<span class="text-amber-300">! ${esc(t('endedEarly'))}</span>` : ss ? `<span class="text-sky-300">${esc(t('inProgress'))}</span>` : '';
-      return `<tr class="${hasRuns(pid) ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td><td class="font-mono text-xs whitespace-nowrap text-slate-300">${esc(order.map((x) => L(x.scenario_number)).join(' → '))}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td></tr>`;
+      return `<tr class="${hasRuns(pid) ? '' : 'opacity-50'}"><td class="font-semibold whitespace-nowrap">${esc(pid)}${isPilot(pid) ? ` <span class="pill text-amber-300 border-amber-500/50">${esc(t('testBadge'))}</span>` : ''}</td><td class="font-mono text-xs whitespace-nowrap text-slate-300">${esc(order.map((x) => L(x.scenario_number)).join(' → '))}</td>${cells}<td class="text-xs whitespace-nowrap">${done}</td><td class="text-center">${model.pMap.has(pid) || hasRuns(pid) ? `<button type="button" class="del-btn" data-delp="${esc(pid)}" title="${esc(t('delPTitle', { p: pid }))}" aria-label="${esc(t('delPTitle', { p: pid }))}">🗑</button>` : ''}</td></tr>`;
     }).join('');
     $('progressTable').innerHTML = head + `<tbody>${rows}</tbody>`;
   }
@@ -972,7 +973,21 @@
     $('delPTitle').textContent = t('delPTitle', { p: pid });
     $('delPSub').textContent = t('delPSub', { n: pRuns.length, m: nMarks(pRuns.map((x) => x.id)) });
     $('delConfirmLbl').textContent = t('delConfirmLbl', { p: pid });
+    $('delRunOpt').classList.remove('hidden');
     document.querySelector('input[name="delScope"][value="run"]').checked = true;
+    $('delConfirm').value = '';
+    syncDelModal();
+    $('delModal').classList.remove('hidden'); $('delModal').classList.add('flex');
+  }
+  // From the progress table: delete a whole participant (also works when they have no rounds left)
+  function openDelParticipant(pid) {
+    delRun = { id: null, participant_id: pid };
+    const pRuns = data.runs.filter((x) => x.participant_id === pid);
+    $('delPTitle').textContent = t('delPTitle', { p: pid });
+    $('delPSub').textContent = t('delPSub', { n: pRuns.length, m: data.marks.filter((m) => pRuns.some((r) => r.id === m.run_id)).length });
+    $('delConfirmLbl').textContent = t('delConfirmLbl', { p: pid });
+    $('delRunOpt').classList.add('hidden');
+    document.querySelector('input[name="delScope"][value="participant"]').checked = true;
     $('delConfirm').value = '';
     syncDelModal();
     $('delModal').classList.remove('hidden'); $('delModal').classList.add('flex');
@@ -1182,6 +1197,8 @@
     if (ed) return ed.dataset.ed === 'save' ? saveEdit() : cancelEdit();
     const ec = e.target.closest('#runsTable td[data-field]');
     if (ec) return startEdit(ec);
+    const delp = e.target.closest('[data-delp]');
+    if (delp) return openDelParticipant(delp.dataset.delp);
     const del = e.target.closest('[data-del]');
     if (del) return openDelModal(del.dataset.del);
     const el = e.target.closest('[data-run]');
