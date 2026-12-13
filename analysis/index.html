@@ -42,6 +42,13 @@
     .card { background: var(--surface-1); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.1rem 1.25rem; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: 600; font-size: 0.8125rem; padding: 0.45rem 0.9rem; border-radius: 0.5rem; transition: background-color .15s; }
     .btn-primary { background: #38bdf8; color: #020617; } .btn-primary:hover { background: #7dd3fc; }
+    .btn-danger { background: #e11d48; color: #fff; } .btn-danger:hover { background: #f43f5e; } .btn-danger:disabled { opacity: .4; cursor: not-allowed; }
+    table.sheet .pinR { position: sticky; right: 0; z-index: 2; box-shadow: -4px 0 6px -4px rgba(0,0,0,.6); text-align: center; }
+    table.sheet th.pinR { z-index: 4; }
+    .del-btn { color: #94a3b8; border: 1px solid #475569; border-radius: .4rem; padding: .15rem .45rem; font-size: .8rem; }
+    .del-btn:hover { color: #fda4af; border-color: #f43f5e; background: rgba(244,63,94,.12); }
+    .del-opt { display: flex; gap: .7rem; align-items: flex-start; border: 1px solid #334155; border-radius: .6rem; padding: .7rem .8rem; cursor: pointer; }
+    .del-opt:has(input:checked) { border-color: #f43f5e; background: rgba(244,63,94,.08); }
     .btn-ghost { background: #334155; color: #f1f5f9; border: 1px solid #475569; } .btn-ghost:hover { background: #475569; }
     .tab { padding: 0.5rem 0.9rem; font-size: 0.8125rem; font-weight: 600; color: #94a3b8; border-bottom: 2px solid transparent; }
     .tab.active { color: #f1f5f9; border-color: #38bdf8; }
@@ -224,6 +231,25 @@
   </div>
 
   <!-- RUN DETAIL MODAL -->
+  <div id="delModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-start justify-center p-4 overflow-y-auto">
+    <div class="card w-full max-w-lg my-16 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="text-lg font-bold" data-i18n="delTitle"></div>
+        <button type="button" class="text-slate-400 hover:text-white text-xl leading-none" onclick="closeDelModal()">×</button>
+      </div>
+      <div class="space-y-2">
+        <label class="del-opt"><input type="radio" name="delScope" value="run" class="mt-1 accent-rose-500" checked /><div><div class="font-semibold text-sm" id="delRunTitle"></div><div class="text-xs text-slate-400" id="delRunSub"></div></div></label>
+        <label class="del-opt"><input type="radio" name="delScope" value="participant" class="mt-1 accent-rose-500" /><div><div class="font-semibold text-sm" id="delPTitle"></div><div class="text-xs text-slate-400" id="delPSub"></div></div></label>
+      </div>
+      <div id="delConfirmWrap" class="hidden"><label class="lbl" id="delConfirmLbl"></label><input type="text" id="delConfirm" class="field font-mono" autocomplete="off" /></div>
+      <div class="text-xs text-rose-300" data-i18n="delWarn"></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-ghost" onclick="closeDelModal()" data-i18n="cancel"></button>
+        <button type="button" class="btn btn-danger" id="delGo" data-i18n="delGo"></button>
+      </div>
+    </div>
+  </div>
+
   <div id="runModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-start justify-center p-4 overflow-y-auto">
     <div class="card w-full max-w-2xl my-8 space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -316,9 +342,12 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點「訪談」、Q1、Q2、未標記原因、觀察備註、Notes、Run valid 或 Onset 的格子即可編輯（滑過會出現 ✎）。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點「訪談」、Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子即可編輯（滑過會出現 ✎）；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
-      clickToEdit: '點一下編輯', flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
+      clickToEdit: '點一下編輯', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
+      delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
+      delPTitle: '刪除整位受測者 {p}', delPSub: '{n} 個 round、{m} 個標記、報到資料和結尾訪談全部刪除',
+      delConfirmLbl: '請輸入 {p} 確認', delWarn: '刪除後無法復原。建議先匯出 Excel 備份。', delGo: '刪除', deleted: '已刪除', validSaved: '已更新 Run valid', flagUsed: '納入', flagOutlier: '離群值', flagNotUsed: '不納入',
       overallTitle: '結尾訪談', pDate: '日期', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: '同意書', pRec: '錄影同意', pPractice: '駕駛完成', pOrder: '順序', pIssues: '技術問題', pDone: '完成',
       orderHint: '= 第幾個做', orderTitle: '第 {n} 個做的情境', inProgress: '進行中', notStartedList: '尚未開始：',
       corrections: '修正', interviewTitle: '情境訪談（之後補填）', interviewPending: '訪談待補', kpiInterviewSub: '點此查看', pInterview: '訪談', runValid: 'Run valid（有效）', eventOnset: '事件發生時間 (s)', cancel: '取消', save: '儲存',
@@ -345,9 +374,12 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click an Interview, Q1, Q2, no-mark reason, observations, Notes, Run valid or Onset cell to edit it (✎ appears on hover). Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
+      tableHint: 'Click an Interview, Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it (✎ appears on hover); tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
-      clickToEdit: 'Click to edit', flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
+      clickToEdit: 'Click to edit', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
+      delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
+      delPTitle: 'Delete participant {p} entirely', delPSub: '{n} rounds, {m} marks, check-in data and closing interview',
+      delConfirmLbl: 'Type {p} to confirm', delWarn: 'This cannot be undone. Export to Excel first if you want a backup.', delGo: 'Delete', deleted: 'Deleted', validSaved: 'Run valid updated', flagUsed: 'Used', flagOutlier: 'Outlier', flagNotUsed: 'Not used',
       overallTitle: 'Closing interview', pDate: 'Date', pConductor: 'Conductor', pNoteTaker: 'Note-taker', pConsent: 'Consent', pRec: 'Rec. consent', pPractice: 'Drives done', pOrder: 'Order', pIssues: 'Technical issues', pDone: 'Done',
       orderHint: '= order done', orderTitle: 'Done as scenario #{n}', inProgress: 'In progress', notStartedList: 'Not started: ',
       corrections: 'Corrections', interviewTitle: 'Scenario interview (fill in afterwards)', interviewPending: 'Interview to fill', kpiInterviewSub: 'click to view', pInterview: 'Interview', runValid: 'Run valid', eventOnset: 'Event onset (s)', cancel: 'Cancel', save: 'Save',
@@ -701,15 +733,16 @@
       { k: 'cQ2', edit: true, cls: 'txt', text: (it) => it.q2 },
       { k: 'cNoMarkWhy', run: true, edit: true, cls: 'txt', text: (it) => it.run.no_mark_why },
       { k: 'cObs', run: true, edit: true, cls: 'txt', text: (it) => it.run.conductor_observations },
-      { k: 'cValid', run: true, edit: true, v: (it) => (it.run.run_valid ? '<span class="text-emerald-300">Y</span>' : '<span class="text-rose-300">N</span>') },
+      { k: 'cValid', run: true, v: (it) => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-emerald-400" data-valid="${esc(it.run.id)}" ${it.run.run_valid ? 'checked' : ''} /><span class="${it.run.run_valid ? 'text-emerald-300' : 'text-rose-300'}">${it.run.run_valid ? 'Y' : 'N'}</span></label>` },
       { k: 'cNotes', run: true, edit: true, cls: 'txt-sm', text: (it) => it.run.notes },
       { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
       { k: 'cDuration', run: true, unit: true, cls: 'num', v: (it) => f2(it.run.video_duration_sec) },
-      { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') }
+      { k: 'cUpdated', run: true, cls: 'text-xs text-slate-400', v: (it) => esc(it.run.updated_at ? new Date(it.run.updated_at).toLocaleString() : '') },
+      { k: 'cDel', run: true, cls: 'pinR', v: (it) => `<button type="button" class="del-btn" data-del="${esc(it.run.id)}" title="${esc(t('delBtnTitle'))}" aria-label="${esc(t('delBtnTitle'))}">🗑</button>` }
     ];
     const groups = [];   // consecutive visible rows of the same run
     rows.forEach((it) => { const last = groups.at(-1); if (last && last[0].run.id === it.run.id) last.push(it); else groups.push([it]); });
-    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
+    $('runsTable').innerHTML = `<thead><tr>${cols.map((c) => `<th class="${(c.cls || '').split(' ').filter((x) => ['pin1', 'pin2', 'pinR'].includes(x)).join(' ')} ${(c.cls || '').includes('num') ? 'text-right' : ''}">${esc(t(c.k))}${c.unit ? ' (s)' : ''}</th>`).join('')}</tr></thead>` +
       groups.map((g, gi) => {
         // run-level columns are written once with rowspan; per-mark columns (Mark #, Marked, Δt, Stats, Q1, Q2…) once per mark
         const span = g.length, cls = ['run-grp', gi > 0 && groups[gi - 1][0].run.participant_id !== g[0].run.participant_id ? 'grp-start' : '', span > 1 ? 'multi' : ''].filter(Boolean).join(' ');
@@ -834,6 +867,73 @@
     showToast(t('saved'), 'success');
   }
 
+  // ----- Run valid toggled right in the table -----
+  async function setRunValid(runId, valid, box) {
+    const r = data.runs.find((x) => x.id === runId);
+    if (!r) return;
+    const patch = { run_valid: valid, updated_at: new Date().toISOString() };
+    box.disabled = true;
+    const { error } = await sb.from('runs').update(patch).eq('id', runId);
+    box.disabled = false;
+    if (error) { box.checked = !valid; showToast(t('saveFailed', { e: error.message }), 'error'); return; }
+    Object.assign(r, patch);
+    render();
+    showToast(t('validSaved'), 'success');
+  }
+
+  // ----- Delete a round (run + its marks) or a whole participant -----
+  let delRun = null;
+  function openDelModal(runId) {
+    const r = data.runs.find((x) => x.id === runId);
+    if (!r) return;
+    delRun = r;
+    const s = model.scenarios.find((x) => x.scenario === r.scenario);
+    const pid = r.participant_id;
+    const pRuns = data.runs.filter((x) => x.participant_id === pid);
+    const nMarks = (ids) => data.marks.filter((m) => ids.includes(m.run_id)).length;
+    $('delRunTitle').textContent = t('delRunTitle', { p: pid, s: `${L(s.scenario_number)}. ${scName(s)}` });
+    $('delRunSub').textContent = t('delRunSub', { r: r.run_number ?? '', m: nMarks([r.id]) });
+    $('delPTitle').textContent = t('delPTitle', { p: pid });
+    $('delPSub').textContent = t('delPSub', { n: pRuns.length, m: nMarks(pRuns.map((x) => x.id)) });
+    $('delConfirmLbl').textContent = t('delConfirmLbl', { p: pid });
+    document.querySelector('input[name="delScope"][value="run"]').checked = true;
+    $('delConfirm').value = '';
+    syncDelModal();
+    $('delModal').classList.remove('hidden'); $('delModal').classList.add('flex');
+  }
+  function closeDelModal() { $('delModal').classList.add('hidden'); $('delModal').classList.remove('flex'); delRun = null; }
+  function syncDelModal() {
+    const all = document.querySelector('input[name="delScope"]:checked').value === 'participant';
+    $('delConfirmWrap').classList.toggle('hidden', !all);
+    $('delGo').disabled = all && delRun && $('delConfirm').value.trim().toUpperCase() !== delRun.participant_id.toUpperCase();
+  }
+  async function doDelete() {
+    const r = delRun;
+    if (!r) return;
+    const all = document.querySelector('input[name="delScope"]:checked').value === 'participant';
+    const pid = r.participant_id;
+    const runIds = all ? data.runs.filter((x) => x.participant_id === pid).map((x) => x.id) : [r.id];
+    $('delGo').disabled = true;
+    try {
+      // marks and runs also cascade in the database; deleting them explicitly keeps the order obvious
+      if (runIds.length) {
+        let res = await sb.from('marks').delete().in('run_id', runIds); if (res.error) throw res.error;
+        res = await sb.from('runs').delete().in('id', runIds); if (res.error) throw res.error;
+      }
+      if (all) { const res = await sb.from('participants').delete().eq('participant_id', pid); if (res.error) throw res.error; }
+    } catch (err) {
+      $('delGo').disabled = false;
+      showToast(t('saveFailed', { e: err.message || String(err) }), 'error');
+      return;
+    }
+    data.marks = data.marks.filter((m) => !runIds.includes(m.run_id));
+    data.runs = data.runs.filter((x) => !runIds.includes(x.id));
+    if (all) data.participants = data.participants.filter((p) => p.participant_id !== pid);
+    closeDelModal();
+    render();
+    showToast(`${t('deleted')}：${all ? pid : `${pid} · ${r.scenario}`}`, 'success');
+  }
+
   // ===========================================================================
   // EXPORT — same sheets & columns as Phase1_Data.xlsx (values, not formulas)
   // ===========================================================================
@@ -938,6 +1038,10 @@
   document.querySelectorAll('#methodSwitch [data-method]').forEach((b) => b.addEventListener('click', () => {
     statMethod = b.dataset.method; localStorage.setItem('carformer:statMethod', statMethod); render();
   }));
+  document.querySelectorAll('input[name="delScope"]').forEach((x) => x.addEventListener('change', syncDelModal));
+  $('delConfirm').addEventListener('input', syncDelModal);
+  $('delGo').addEventListener('click', doDelete);
+  $('runsTable').addEventListener('change', (e) => { const b = e.target.closest('[data-valid]'); if (b) setRunValid(b.dataset.valid, b.checked, b); });
   $('mMarks').addEventListener('click', (e) => { const b = e.target.closest('[data-mark-key]'); if (b) openModal(b.dataset.markKey); });
   ['fScenario', 'fStatus'].forEach((id) => $(id).addEventListener('change', renderRunsTable));
   $('fParticipant').addEventListener('input', renderRunsTable);
@@ -945,14 +1049,16 @@
 
   // Click anything carrying data-run → run modal; data-pid → closing-interview modal
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#runModal') || e.target.closest('#pModal')) return;
+    if (e.target.closest('#runModal') || e.target.closest('#pModal') || e.target.closest('#delModal')) return;
+    const del = e.target.closest('[data-del]');
+    if (del) return openDelModal(del.dataset.del);
     const el = e.target.closest('[data-run]');
     if (el) return openModal(el.dataset.run);
     const pe = e.target.closest('[data-pid]');
     if (pe) return openPModal(pe.dataset.pid);
     if (e.target.closest('[data-go="interview"]')) { setTab('table'); $('fStatus').value = 'interview'; renderRunsTable(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closePModal(); togglePageMenu(false); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closePModal(); closeDelModal(); togglePageMenu(false); } });
 
   function togglePageMenu(open) {
     const menu = $('pageSwitchMenu');
