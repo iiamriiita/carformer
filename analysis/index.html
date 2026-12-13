@@ -348,7 +348,7 @@
       stMarked: '已標記', stNoMark: '未標記', stInvalid: '無效', stTodo: '未完成', stNotStarted: '未開始', completed: '已完成',
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
-      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現 ✎），打完按儲存；點「訪談待補」會跳到還沒填的那格；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
+      tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現 ✎），打完按儲存；Run valid 直接勾選；最右邊 🗑 可刪除 round 或整位受測者。受測者分頁可補填結尾訪談 Q3–Q5。', rows: '{n} 列',
       cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: '標記 #', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
@@ -380,7 +380,7 @@
       stMarked: 'Marked', stNoMark: 'No mark', stInvalid: 'Invalid', stTodo: 'Not done', stNotStarted: 'Not started', completed: 'Completed',
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
-      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (✎ on hover), then Save; clicking "Interview to fill" jumps to the empty cell; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
+      tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (✎ on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant. Closing-interview answers (Q3–Q5) are on the Participants tab.', rows: '{n} rows',
       cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Notes', cMarkNo: 'Mark #', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       clickToEdit: 'Click to edit', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
@@ -734,7 +734,6 @@
       { k: 'cFlag', v: (it, s, st, fl) => (fl.outlier ? `<span class="pill" style="color:var(--status-critical);border-color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>`
           : fl.used ? `<span class="text-xs text-slate-300">${esc(t('flagUsed'))}</span>`
           : `<span class="text-xs text-slate-500">${esc(t(fl.notFirst ? 'flagNotFirst' : 'flagNotUsed'))}</span>`) },
-      { k: 'pInterview', go: true, v: (it, s, st) => (itemInterviewPending(it) ? interviewPill(1) : (['marked', 'nomark'].includes(st) ? interviewPill(0) : '')) },
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
       { k: 'cQ1', edit: 'q1', cls: 'txt', text: (it) => it.q1 },
       { k: 'cQ2', edit: 'q2', cls: 'txt', text: (it) => it.q2 },
@@ -758,9 +757,8 @@
           const st = runStatus(it.run), fl = model.flags.get(it.key);
           return `<tr class="${j ? 'sub' : ''}" data-key="${esc(it.key)}">${cols.map((c) => {
             if (c.run && j) return '';
-            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (c.edit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '')
-              + (c.go && itemInterviewPending(it) ? ` data-interview="${esc(it.key)}"` : '');
-            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${c.edit || (c.go && itemInterviewPending(it)) ? ' edit' : ''}`;
+            const attrs = (c.run && span > 1 ? ` rowspan="${span}"` : '') + (c.edit ? ` data-ekey="${esc(it.key)}" data-field="${c.edit}" title="${esc(t('clickToEdit'))}"` : '');
+            const k = `${c.cls || ''}${c.run && span > 1 ? ' merged' : ''}${c.edit ? ' edit' : ''}`;
             if (c.text) { const v = String(c.text(it) || ''); return `<td class="${k}"${attrs}>${highlight(v, term)}</td>`; }
             return `<td class="${k}"${attrs}>${c.v(it, s, st, fl)}</td>`;
           }).join('')}</tr>`;
@@ -962,16 +960,6 @@
     render();
     showToast(t('saved'), 'success');
   }
-  // "Interview to fill" → open the first empty answer cell of that row
-  function editPending(key) {
-    const it = model.itemByKey.get(key);
-    if (!it) return;
-    const field = runStatus(it.run) === 'nomark' ? 'no_mark_why' : !String(it.q1 || '').trim() ? 'q1' : 'q2';
-    const runKey = (model.itemsByRun.get(it.run.id) || [it])[0].key;
-    const td = document.querySelector(`#runsTable td[data-field="${field}"][data-ekey="${CSS.escape(field === 'no_mark_why' ? runKey : key)}"]`);
-    if (td) { td.scrollIntoView({ block: 'nearest', inline: 'center' }); startEdit(td); }
-  }
-
   // ----- Run valid toggled right in the table -----
   async function setRunValid(runId, valid, box) {
     const r = data.runs.find((x) => x.id === runId);
@@ -1159,8 +1147,6 @@
     if (ed) return ed.dataset.ed === 'save' ? saveEdit() : cancelEdit();
     const ec = e.target.closest('#runsTable td[data-field]');
     if (ec) return startEdit(ec);
-    const ip = e.target.closest('#runsTable td[data-interview]');
-    if (ip) return editPending(ip.dataset.interview);
     const del = e.target.closest('[data-del]');
     if (del) return openDelModal(del.dataset.del);
     const el = e.target.closest('[data-run]');
