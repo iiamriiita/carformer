@@ -114,6 +114,26 @@ where m.run_id = r.id
   and m.id = (select m2.id from public.marks m2 where m2.run_id = r.id order by m2.time_sec, m2.created_at limit 1);
 create index if not exists marks_run_id_idx on public.marks(run_id);
 
+-- 每個情境可以有好幾個負面事件；每個事件受測者最多選一個時機 ------------------
+--   scenarios.default_events : 情境預設的事件清單 [{n, label, onset_sec}]
+--   runs.events              : 這一輪實際的事件時間 [{n, label, onset_sec, source, no_mark_why}]
+--                              （每段錄影時間不同，所以每輪各自存；source = preset / manual）
+--   marks.event_number       : 這個標記屬於第幾個事件（事件 n 之後、事件 n+1 之前按的，就算事件 n）
+--   runs.event_onset_sec / marked_time_sec 保留作相容：= 第一個事件的時間 / 最早的標記
+alter table public.scenarios add column if not exists default_events jsonb not null default '[]'::jsonb;
+alter table public.runs      add column if not exists events         jsonb not null default '[]'::jsonb;
+alter table public.marks     add column if not exists event_number   int;
+
+-- 舊資料：原本的單一事件時間變成事件 1；舊標記都算事件 1
+update public.scenarios
+set default_events = jsonb_build_array(jsonb_build_object('n', 1, 'label', '', 'onset_sec', default_onset_sec))
+where default_events = '[]'::jsonb and default_onset_sec is not null;
+update public.runs
+set events = jsonb_build_array(jsonb_build_object('n', 1, 'label', '', 'onset_sec', event_onset_sec,
+                                                  'source', coalesce(onset_source, 'manual'), 'no_mark_why', ''))
+where events = '[]'::jsonb and event_onset_sec is not null;
+update public.marks set event_number = 1 where event_number is null;
+
 -- 5. Row Level Security：只有登入的研究人員可以讀寫 ---------------------------
 alter table public.scenarios    enable row level security;
 alter table public.participants enable row level security;
@@ -135,19 +155,46 @@ create policy "researchers full access" on public.marks
 
 grant select, insert, update, delete on public.scenarios, public.participants, public.runs, public.marks to authenticated;
 
--- 6. Summary views：與 Excel 的 Summary 分頁同一套規則 -----------------------
+-- 6. Summary views：與分析頁同一套規則 -------------------------------------
 --   只算正式受測者 P01–P24（其他編號是測試資料）
+--   每個標記 = 一個事件的開口時機；Δt = 標記時間 − 該事件的發生時間
+--   phase1_summary      ：同一情境所有事件的 Δt 合併計算（目前採用的算法）
+--   phase1_event_marks  ：一個事件一列的原始資料（以後想改成分事件計算，可直接用這張）
 --   outlier = Δt 落在該情境 mean ± 2 SD 之外（used 少於 2 筆時不判定）
 --   final   = 排除離群值後的平均 → Phase 2 開口時機
---   phase1_summary            ：每人每情境只用第一個（最早的）標記
---   phase1_summary_all_marks  ：每個標記都算一筆
-create or replace view public.phase1_summary
+drop view if exists public.phase1_summary_all_marks;
+drop view if exists public.phase1_summary;
+drop view if exists public.phase1_event_marks;
+
+create view public.phase1_event_marks
+with (security_invoker = true) as
+select
+  r.participant_id,
+  r.scenario,
+  r.run_number,
+  (e->>'n')::int                                   as event_number,
+  coalesce(e->>'label', '')                        as event_label,
+  (e->>'onset_sec')::numeric                       as event_onset_sec,
+  m.id                                             as mark_id,
+  m.time_sec                                       as marked_time_sec,
+  round(m.time_sec - (e->>'onset_sec')::numeric, 2) as delta_sec,
+  m.q1_why,
+  m.q2_earlier_later,
+  coalesce(e->>'no_mark_why', '')                  as no_mark_why,
+  r.run_valid,
+  r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'   as is_study_participant
+from public.runs r
+cross join lateral jsonb_array_elements(r.events) e
+left join public.marks m on m.run_id = r.id and m.event_number = (e->>'n')::int;
+
+grant select on public.phase1_event_marks to authenticated;
+
+create view public.phase1_summary
 with (security_invoker = true) as
 with used as (
-  select r.scenario, r.delta_sec
-  from public.runs r
-  where r.run_valid and r.delta_sec is not null and not r.no_moment_marked
-    and r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+  select scenario, delta_sec
+  from public.phase1_event_marks
+  where run_valid and is_study_participant and delta_sec is not null
 ),
 stats as (
   select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
@@ -188,54 +235,6 @@ left join no_mark nm on nm.scenario = sc.scenario
 order by sc.scenario_number;
 
 grant select on public.phase1_summary to authenticated;
-
-create or replace view public.phase1_summary_all_marks
-with (security_invoker = true) as
-with used as (
-  select r.scenario, (m.time_sec - r.event_onset_sec) as delta_sec
-  from public.marks m join public.runs r on r.id = m.run_id
-  where r.run_valid and r.event_onset_sec is not null and not r.no_moment_marked
-    and r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
-),
-stats as (
-  select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
-  from used group by scenario
-),
-flagged as (
-  select u.scenario, u.delta_sec,
-         (s.n_used >= 2 and (u.delta_sec < s.mean_dt - 2 * s.sd_dt or u.delta_sec > s.mean_dt + 2 * s.sd_dt)) as is_outlier
-  from used u join stats s using (scenario)
-),
-kept as (
-  select scenario, count(*) as n_kept, avg(delta_sec) as final_mean, stddev_samp(delta_sec) as final_sd
-  from flagged where not is_outlier group by scenario
-),
-no_mark as (
-  select scenario, count(*) as n_no_moment
-  from public.runs
-  where run_valid and no_moment_marked and participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
-  group by scenario
-)
-select
-  sc.scenario_number,
-  sc.scenario,
-  coalesce(s.n_used, 0)                         as n_used,
-  round(s.mean_dt, 2)                           as mean_delta_sec,
-  round(s.sd_dt, 2)                             as sd_sec,
-  round(s.mean_dt - 2 * s.sd_dt, 2)             as lower_limit_sec,
-  round(s.mean_dt + 2 * s.sd_dt, 2)             as upper_limit_sec,
-  coalesce(s.n_used, 0) - coalesce(k.n_kept, 0) as n_outliers,
-  coalesce(k.n_kept, 0)                         as n_kept,
-  round(k.final_mean, 2)                        as final_mean_delta_sec,
-  round(k.final_sd, 2)                          as final_sd_sec,
-  coalesce(nm.n_no_moment, 0)                   as n_no_moment_marked
-from public.scenarios sc
-left join stats   s  on s.scenario  = sc.scenario
-left join kept    k  on k.scenario  = sc.scenario
-left join no_mark nm on nm.scenario = sc.scenario
-order by sc.scenario_number;
-
-grant select on public.phase1_summary_all_marks to authenticated;
 
 -- 7. 讓 Supabase API 立即認得新資料表（避免 "Could not find the table ... in the schema cache"）
 notify pgrst, 'reload schema';

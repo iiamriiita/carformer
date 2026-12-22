@@ -164,16 +164,9 @@
         <div class="card">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
             <h2 class="text-base font-bold" data-i18n="summaryTitle"></h2>
-            <div class="flex items-center gap-2">
-              <label for="methodSelect" class="text-xs text-slate-400" data-i18n="statMethod"></label>
-              <select id="methodSelect" class="field !w-auto !py-1.5 text-sm">
-                <option value="first" data-i18n="methodFirst"></option>
-                <option value="all" data-i18n="methodAll"></option>
-              </select>
-            </div>
           </div>
           <p class="text-xs text-slate-400" data-i18n="summaryRule"></p>
-          <p class="text-xs text-sky-300/90 mb-3" id="methodHint"></p>
+          <p class="text-xs text-sky-300/90 mb-3" data-i18n="pooledHint"></p>
           <div class="overflow-x-auto"><table class="data" id="summaryTable"></table></div>
         </div>
 
@@ -229,42 +222,6 @@
     </div>
   </div>
 
-  <div id="runModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-start justify-center p-4 overflow-y-auto">
-    <div class="card w-full max-w-2xl my-8 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <div id="mTitle" class="text-lg font-bold"></div>
-          <div id="mSub" class="text-xs text-slate-400"></div>
-        </div>
-        <button type="button" class="text-slate-400 hover:text-white text-xl leading-none" onclick="closeModal()">×</button>
-      </div>
-      <div id="mStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-      <div id="mMarks" class="text-xs text-slate-400"></div>
-      <div class="border-t border-slate-700 pt-4 space-y-3">
-        <div class="text-xs font-semibold text-slate-300" data-i18n="interviewTitle"></div>
-        <div id="mMarkedQs" class="space-y-3">
-          <div><label class="lbl" data-qlabel="q1"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q1"></div><textarea id="mQ1" rows="3" class="field"></textarea></div>
-          <div><label class="lbl" data-qlabel="q2"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="q2"></div><textarea id="mQ2" rows="3" class="field"></textarea></div>
-        </div>
-        <div id="mNoMarkQ"><label class="lbl" data-qlabel="nomark"></label><div class="text-[11px] text-slate-500 -mt-0.5 mb-1.5" data-qfull="nomark"></div><textarea id="mNoMarkWhy" rows="3" class="field"></textarea></div>
-        <div><label class="lbl" data-qlabel="obs"></label><textarea id="mObs" rows="2" class="field"></textarea></div>
-      </div>
-      <div class="border-t border-slate-700 pt-4 space-y-3">
-        <div class="text-xs font-semibold text-slate-300" data-i18n="corrections"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="mValid" class="w-4 h-4 accent-emerald-400" /><span data-i18n="runValid"></span></label>
-          <div><label class="lbl" data-i18n="eventOnset"></label><input type="number" step="0.01" id="mOnset" class="field font-mono" /></div>
-          <div></div>
-        </div>
-        <div><label class="lbl">Notes</label><textarea id="mNotes" rows="2" class="field"></textarea></div>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn-ghost" onclick="closeModal()" data-i18n="cancel"></button>
-          <button type="button" class="btn btn-primary" id="mSave" onclick="saveModal()" data-i18n="save"></button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
   // ===========================================================================
   // SETUP
@@ -309,13 +266,13 @@
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
-      statMethod: '計算方式', methodFirst: '每人第一個標記', methodAll: '所有標記',
+      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。每個事件受測者最多選一個時機，每個標記算一筆，Δt = 標記時間 − 該事件的發生時間。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。',
       methodFirstHint: '目前：每位受測者在每個情境只取最早的一個標記（一人一筆）。其他標記仍會列在資料表，但不納入統計。',
       methodAllHint: '目前：每個標記各算一筆；同一位受測者在同一情境標了兩次就算兩筆。',
       chartTitleAll: 'Δt 分佈：每個點是一個標記（秒，事件發生 = 0）', markOf: '標記 {i} / {n}', flagNotFirst: '非第一個標記', saveMarkFailed: '標記的訪談存不進去：{e}（請先在 Supabase 重新執行 supabase/schema.sql）',
-      summaryRule: '與 Excel Summary 同規則：只算有效且有 Δt 的 run；超出該情境 mean ± 2 SD 為離群值（少於 2 筆不判定），Final mean 排除離群值。',
+      summaryRule: '只算有效 run 中有 Δt 的標記；超出該情境 mean ± 2 SD 為離群值（少於 2 筆不判定），Final mean 排除離群值。',
       sScenario: '情境', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: '下限 (−2 SD)', sUpper: '上限 (+2 SD)', sOut: '離群值', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: '未標記',
-      chartTitle: 'Δt 分佈：每個點是一位受測者（秒，事件發生 = 0）',
+      chartTitle: 'Δt 分佈：每個點是一個事件的標記（同一情境所有事件合併；秒，事件發生 = 0）',
       legKept: '納入 Final mean', legOut: '離群值（排除）', legBand: 'mean ± 2 SD', legFinal: 'Final mean',
       axis: 'Δt（秒）＝ 受測者標記時間 − 事件發生時間', noData: '還沒有可用的資料',
       progressTitle: '進度', qualityTitle: '資料品質檢查', qualityOk: '沒有發現問題',
@@ -323,7 +280,7 @@
       qNeg: 'Δt 為負：受測者在事件發生前就標記', qNoOnset: '已標記但沒有事件發生時間', qNoQ1: '已標記但 Q1 沒填', qNoWhy: '未標記但沒填原因', qTodo: '情境尚未完成', qManual: '事件時間為手動修正',
       scenario: '情境', status: '狀態', participant: '受測者', all: '全部', question: '題目', search: '搜尋',
       tableHint: '點 Q1、Q2、未標記原因、觀察備註、Notes 或 Onset 的格子就能直接在表格裡編輯（滑過會出現鉛筆圖示），打完按儲存；Run valid 直接勾選；表格最右邊一欄的 🗑 可刪除 round 或整位受測者。', rows: '{n} 列',
-      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '未標記原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: '其他 Note', cMarkNo: '標記 #', cClosing: 'Closing interview note', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
+      cId: '受測者', cScenario: '情境', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: '狀態', cFlag: '統計', cQ1: 'Q1 為什麼選這個時刻', cQ2: 'Q2 早／晚一點會怎樣', cSrc: '事件時間來源', cNoMark: '未標記 (Y/N)', cNoMarkWhy: '這個事件未標記的原因', cObs: '觀察備註', cValid: 'Run valid', cNotes: '其他 Note', cMarkNo: '標記 #', cClosing: 'Closing interview note', cRecording: '錄影檔', cDuration: '影片長度', cUpdated: '最後更新', searchPh: '搜尋 Q1、Q2、未標記原因、觀察備註、Notes…', scrollHint: '表格可以左右滑動（觸控板左右滑，或 Shift + 滾輪），受測者和情境欄會固定在左邊；長的文字會自動換行完整顯示。',
       clickToEdit: '點一下編輯', schemaRerun: '請先在 Supabase 重新執行 supabase/schema.sql', edSave: '儲存', edKeys: 'Ctrl/⌘ + Enter 儲存 · Esc 取消', edUnsaved: '還有一格沒儲存，請先儲存或取消', cDel: '刪除', delBtnTitle: '刪除這個 round 或整位受測者', delTitle: '刪除資料',
       delRunTitle: '只刪除這個 round：{p} · {s}', delRunSub: 'Run {r} · {m} 個標記，以及這個 round 的訪談答案',
       delPTitle: '刪除整位受測者 {p}', delPSub: '{n} 個 round、{m} 個標記、報到資料和結尾訪談全部刪除',
@@ -341,13 +298,13 @@
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
-      statMethod: 'Method', methodFirst: 'First mark per person', methodAll: 'All marks',
+      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', pooledHint: 'Method: all negative events of a scenario are pooled. The participant picks at most one moment per event; each mark counts once, Δt = marked time − that event’s onset. Each event’s data is kept separately in the data table, so it can be analysed per event later.',
       methodFirstHint: 'Now: only each participant\'s earliest mark per scenario counts (one row per person). Other marks stay in the data table but are left out of the statistics.',
       methodAllHint: 'Now: every mark counts as its own row; two marks by one participant in one scenario count twice.',
       chartTitleAll: 'Δt distribution: each dot is one mark (seconds, event = 0)', markOf: 'Mark {i} / {n}', flagNotFirst: 'not first mark', saveMarkFailed: 'Could not save the mark interview: {e} (re-run supabase/schema.sql in Supabase first)',
-      summaryRule: 'Same rules as the Excel Summary: valid runs with a Δt only; outside mean ± 2 SD of the scenario = outlier (not flagged with fewer than 2 runs); Final mean excludes outliers.',
+      summaryRule: 'Marks with a Δt in valid runs only; outside mean ± 2 SD of the scenario = outlier (not flagged with fewer than 2 marks); Final mean excludes outliers.',
       sScenario: 'Scenario', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: 'Lower (−2 SD)', sUpper: 'Upper (+2 SD)', sOut: 'Outliers', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: 'No mark',
-      chartTitle: 'Δt distribution: one dot per participant (seconds, event onset = 0)',
+      chartTitle: 'Δt distribution: one dot per event mark (all events of a scenario pooled; seconds, event onset = 0)',
       legKept: 'In final mean', legOut: 'Outlier (excluded)', legBand: 'mean ± 2 SD', legFinal: 'Final mean',
       axis: 'Δt (s) = marked time − event onset', noData: 'No usable data yet',
       progressTitle: 'Progress', qualityTitle: 'Data quality checks', qualityOk: 'No issues found',
@@ -355,7 +312,7 @@
       qNeg: 'Negative Δt: marked before the event', qNoOnset: 'Marked but no event onset', qNoQ1: 'Marked but Q1 empty', qNoWhy: 'No mark and no reason given', qTodo: 'Scenario not done', qManual: 'Event onset corrected manually',
       scenario: 'Scenario', status: 'Status', participant: 'Participant', all: 'All', question: 'Question', search: 'Search',
       tableHint: 'Click a Q1, Q2, no-mark reason, observations, Notes or Onset cell to edit it right in the table (a pencil appears on hover), then Save; tick Run valid directly; 🗑 on the right deletes a round or a whole participant.', rows: '{n} rows',
-      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Other notes', cMarkNo: 'Mark #', cClosing: 'Closing interview note', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
+      cId: 'Participant', cScenario: 'Scenario', cRun: 'Run', cOnset: 'Onset', cMarked: 'Marked', cDelta: 'Δt', cStatus: 'Status', cFlag: 'Stats', cQ1: 'Q1 Why this moment', cQ2: 'Q2 If earlier or later', cSrc: 'Onset source', cNoMark: 'No mark (Y/N)', cNoMarkWhy: 'No mark for this event: why', cObs: 'Observations', cValid: 'Run valid', cNotes: 'Other notes', cMarkNo: 'Mark #', cClosing: 'Closing interview note', cRecording: 'Recording', cDuration: 'Video length', cUpdated: 'Last updated', searchPh: 'Search Q1, Q2, no-mark reason, observations, notes…', scrollHint: 'Scroll sideways (trackpad, or Shift + wheel); participant and scenario stay pinned on the left. Long text wraps so you can read all of it.',
       clickToEdit: 'Click to edit', schemaRerun: 're-run supabase/schema.sql in Supabase first', edSave: 'Save', edKeys: 'Ctrl/⌘ + Enter to save · Esc to cancel', edUnsaved: 'Another cell has unsaved changes: save or cancel it first', cDel: 'Delete', delBtnTitle: 'Delete this round or the whole participant', delTitle: 'Delete data',
       delRunTitle: 'Delete only this round: {p} · {s}', delRunSub: 'Run {r} · {m} marks and this round\'s interview answers',
       delPTitle: 'Delete participant {p} entirely', delPSub: '{n} rounds, {m} marks, check-in data and closing interview',
@@ -372,7 +329,6 @@
   let user = null;
   let activeTab = 'overview';
   let includePilot = false;
-  let statMethod = 'first';   // 'first' = earliest mark per person (default), 'all' = every mark
   let lastLoaded = null;
   const data = { scenarios: FALLBACK_SCENARIOS.slice(), participants: [], runs: [], marks: [] };
   let model = null;   // derived view of data (see buildModel)
@@ -431,8 +387,8 @@
       const num = (v) => (isNum(v) ? Number(v) : null);
       if (scs.length) data.scenarios = scs;
       data.participants = ps;
-      data.runs = rs.map((r) => ({ ...r, event_onset_sec: num(r.event_onset_sec), marked_time_sec: num(r.marked_time_sec), delta_sec: num(r.delta_sec), video_duration_sec: num(r.video_duration_sec) }));
-      data.marks = ms.map((m) => ({ ...m, time_sec: num(m.time_sec) }));
+      data.runs = rs.map((r) => withEvents({ ...r, event_onset_sec: num(r.event_onset_sec), marked_time_sec: num(r.marked_time_sec), delta_sec: num(r.delta_sec), video_duration_sec: num(r.video_duration_sec) }));
+      data.marks = ms.map((m) => ({ ...m, time_sec: num(m.time_sec), event_number: isNum(m.event_number) ? Number(m.event_number) : null }));
       lastLoaded = new Date();
       $('loadError').classList.add('hidden');
       render();
@@ -454,20 +410,50 @@
     return 'todo';
   }
 
-  // One analysis row per mark: a run with two marks becomes two rows (each with its own Δt and Q1/Q2).
-  // Runs without marks (no moment, invalid, unfinished) stay one row. Key: run id for the first row, "runId#k" for later marks.
+  // ----- Negative events: several per scenario, at most one participant moment each -----
+  // run.events = [{n, label, onset_sec, source, no_mark_why}]; old rounds without it get their single onset as event 1
+  function withEvents(r) {
+    let evs = (Array.isArray(r.events) ? r.events : []).map((e, i) => ({ n: isNum(e.n) ? Number(e.n) : i + 1, label: String(e.label || ''),
+      onset_sec: isNum(e.onset_sec) ? Number(e.onset_sec) : null, source: e.source || 'manual', no_mark_why: String(e.no_mark_why || '') }));
+    if (!evs.length) evs = [{ n: 1, label: '', onset_sec: r.event_onset_sec, source: r.onset_source || 'manual', no_mark_why: '', legacy: true }];
+    r.events = evs;
+    return r;
+  }
+  // which event a moment belongs to when a mark has no event number: the last event that started at or before it
+  function eventAt(r, tt) {
+    const evs = r.events.filter((e) => isNum(e.onset_sec)).sort((a, b) => a.onset_sec - b.onset_sec);
+    let n = evs.length ? evs[0].n : r.events[0].n;
+    evs.forEach((e) => { if (tt >= e.onset_sec) n = e.n; });
+    return n;
+  }
+  const evLabel = (e) => `E${e.n}${e.label ? ` ${e.label}` : ''}`;
+
+  // One analysis row per event of a run (an event without a mark is still a row, for its "why no mark").
+  // Key: run id for the first row, "runId#k" for the others.
   function itemsForRun(r, ms) {
-    const sorted = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
-    const d = (tm) => (isNum(tm) && isNum(r.event_onset_sec) ? Math.round((tm - r.event_onset_sec) * 100) / 100 : null);
-    if (!sorted.length) {
-      const has = isNum(r.marked_time_sec);
-      return [{ key: r.id, run: r, mark: null, idx: has ? 1 : 0, n: has ? 1 : 0, time: r.marked_time_sec, delta: r.delta_sec, q1: r.q1_why || '', q2: r.q2_earlier_later || '' }];
-    }
-    return sorted.map((m, i) => ({
-      key: i ? `${r.id}#${i + 1}` : r.id, run: r, mark: m, idx: i + 1, n: sorted.length, time: m.time_sec, delta: d(m.time_sec),
-      // the first mark falls back to the run-level answers (data from before marks had their own Q1/Q2)
-      q1: m.q1_why || (i === 0 ? r.q1_why || '' : ''), q2: m.q2_earlier_later || (i === 0 ? r.q2_earlier_later || '' : '')
-    }));
+    const marks = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
+    const known = new Set(r.events.map((e) => e.n));
+    const evOf = (m) => (isNum(m.event_number) && known.has(m.event_number) ? m.event_number : eventAt(r, m.time_sec));
+    const firstMark = marks[0] || null;
+    const out = [];
+    r.events.forEach((e, ei) => {
+      const mine = marks.filter((m) => evOf(m) === e.n);
+      // old rounds saved before marks had their own rows: the run's marked time is event 1's mark
+      const legacy = !marks.length && ei === 0 && isNum(r.marked_time_sec);
+      (mine.length ? mine : [null]).forEach((m) => {
+        const time = m ? m.time_sec : legacy ? r.marked_time_sec : null;
+        const k = out.length;
+        out.push({
+          key: k ? `${r.id}#${k + 1}` : r.id, run: r, ev: e, evIdx: ei, mark: m, time,
+          delta: isNum(time) && isNum(e.onset_sec) ? Math.round((time - e.onset_sec) * 100) / 100 : null,
+          // the run's earliest mark falls back to the run-level answers (data from before marks had their own Q1/Q2)
+          q1: m ? m.q1_why || (m === firstMark ? r.q1_why || '' : '') : legacy ? r.q1_why || '' : '',
+          q2: m ? m.q2_earlier_later || (m === firstMark ? r.q2_earlier_later || '' : '') : legacy ? r.q2_earlier_later || '' : '',
+          noMarkWhy: e.no_mark_why || (ei === 0 ? r.no_mark_why || '' : '')
+        });
+      });
+    });
+    return out;
   }
 
   function buildModel() {
@@ -487,9 +473,9 @@
     const itemsByRun = new Map();
     items.forEach((it) => { if (!itemsByRun.has(it.run.id)) itemsByRun.set(it.run.id, []); itemsByRun.get(it.run.id).push(it); });
 
-    // Rows that enter the statistics depend on the chosen method
-    const eligible = (it) => it.run.run_valid && !it.run.no_moment_marked && isNum(it.delta) && it.idx >= 1 && (statMethod === 'all' || it.idx === 1);
-    const flags = new Map();   // item.key → { used, outlier, kept, notFirst }
+    // Pooled: every event's mark in a valid run counts once (all events of a scenario together)
+    const eligible = (it) => it.run.run_valid && isNum(it.time) && isNum(it.delta);
+    const flags = new Map();   // item.key → { used, outlier, kept }
     const summary = scenarios.map((s) => {
       const sRuns = runs.filter((r) => r.scenario === s.scenario);
       const used = items.filter((it) => it.run.scenario === s.scenario && eligible(it));
@@ -511,7 +497,7 @@
       };
     });
     items.forEach((it) => {
-      if (!flags.has(it.key)) flags.set(it.key, { used: false, outlier: false, kept: false, notFirst: statMethod === 'first' && it.idx > 1 && it.run.run_valid && isNum(it.delta) });
+      if (!flags.has(it.key)) flags.set(it.key, { used: false, outlier: false, kept: false });
     });
     return { scenarios, pMap, pids, runs, runByKey, marksByRun, items, itemByKey, itemsByRun, flags, summary };
   }
@@ -562,8 +548,6 @@
   }
 
   function renderSummary() {
-    $('methodSelect').value = statMethod;
-    $('methodHint').textContent = t(statMethod === 'all' ? 'methodAllHint' : 'methodFirstHint');
     const head = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'];
     const rows = model.summary.map((x) => `
       <tr>
@@ -593,7 +577,7 @@
       <span class="inline-flex items-center gap-1.5"><svg width="18" height="12"><rect x="0" y="1" width="18" height="10" rx="2" fill="var(--band)"/></svg>${esc(t('legBand'))}</span>
       <span class="inline-flex items-center gap-1.5"><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="var(--text-primary)" stroke-width="2"/></svg>${esc(t('legFinal'))}</span>`;
     const box = $('chart');
-    $('chartTitleEl').textContent = t(statMethod === 'all' ? 'chartTitleAll' : 'chartTitle');
+    $('chartTitleEl').textContent = t('chartTitle');
     const usedItems = model.items.filter((it) => model.flags.get(it.key).used);
     if (!usedItems.length) { box.innerHTML = `<div class="text-sm text-slate-500 py-8 text-center">${esc(t('noData'))}</div>`; return; }
 
@@ -630,7 +614,7 @@
       rItems.forEach((it) => {
         const r = it.run, fl = model.flags.get(it.key);
         const cx = X(it.delta), cy = yc + (hash(it.key) - 0.5) * 30;
-        const tipIdx = tips.push(`<div class="font-semibold">${esc(r.participant_id)} · ${esc(scName(x.s))}${it.n > 1 ? ` · ${esc(t('markOf', { i: it.idx, n: it.n }))}` : ''}</div>
+        const tipIdx = tips.push(`<div class="font-semibold">${esc(r.participant_id)} · ${esc(scName(x.s))} · ${esc(evLabel(it.ev))}</div>
           <div class="font-mono">Δt ${sgn(it.delta)} s</div>
           ${fl.outlier ? `<div style="color:var(--status-critical)">✕ ${esc(t('legOut'))}</div>` : ''}
           ${it.q1 ? `<div class="text-slate-400 mt-1">${esc(it.q1.slice(0, 140))}${it.q1.length > 140 ? '…' : ''}</div>` : ''}`) - 1;
@@ -664,8 +648,7 @@
         const its = r ? model.itemsByRun.get(r.id) || [] : [];
         const anyOut = its.some((it) => model.flags.get(it.key).outlier);
         const pos = order.findIndex((x) => x.scenario === s.scenario) + 1;
-        const more = its.length > 1 ? ` <span class="text-[10px] text-sky-300" title="${esc(its.map((it) => `#${it.idx} ${sgn(it.delta)} s`).join(' · '))}">+${its.length - 1}</span>` : '';
-        const extra = st === 'marked' ? ` <span class="font-mono">${sgn(its.length ? its[0].delta : r.delta_sec)}</span>${more}${anyOut ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
+        const extra = st === 'marked' ? ` <span class="font-mono" title="${esc(its.map((it) => `${evLabel(it.ev)}: ${isNum(it.time) ? `${sgn(it.delta)} s` : '—'}`).join(' · '))}">${its.map((it) => (isNum(it.time) ? sgn(it.delta) : '–')).join(' · ')}</span>${anyOut ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
         return `<td ${r ? `data-run="${esc(r.id)}" class="cursor-pointer"` : ''}>
           <div class="flex items-center gap-2"><span class="order-dot" title="${esc(t('orderTitle', { n: pos }))}">${pos || ''}</span>
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
@@ -692,7 +675,7 @@
     $('runsTable').dataset.hov = '';
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const term = $('fSearch').value.trim();
-    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.run.no_mark_why, it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.closing_notes]
+    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.noMarkWhy, it.ev.label, it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.closing_notes]
       .some((v) => String(v || '').toLowerCase().includes(term.toLowerCase())); };
     const rows = model.items.filter((it) => (!fs || it.run.scenario === fs)
       && (!fp || it.run.participant_id.toUpperCase().includes(fp)) && hit(it)
@@ -703,16 +686,16 @@
       { k: 'cId', run: true, cls: 'pin1 font-semibold', v: (it) => esc(it.run.participant_id) },
       { k: 'cScenario', run: true, cls: 'pin2', v: (it, s) => `${L(s.scenario_number)}. ${esc(scName(s))}` },
       { k: 'cRun', run: true, cls: 'num', v: (it) => it.run.run_number ?? '' },
-      { k: 'cMarkNo', cls: 'num', v: (it) => (it.n > 1 ? `<span class="text-sky-300 font-semibold">${it.idx}</span><span class="text-slate-500"> / ${it.n}</span>` : it.idx ? '1' : '') },
-      { k: 'cOnset', run: true, edit: 'onset', unit: true, cls: 'num', v: (it) => f2(it.run.event_onset_sec) },
+      { k: 'cEvent', cls: 'whitespace-nowrap', v: (it) => `<span class="font-mono font-semibold text-amber-300">E${it.ev.n}</span>${it.ev.label ? ` <span class="text-slate-300">${esc(it.ev.label)}</span>` : ''}` },
+      { k: 'cOnset', edit: 'onset', unit: true, cls: 'num', v: (it) => f2(it.ev.onset_sec) },
       { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => `${sgn(it.delta)}${model.flags.get(it.key).outlier ? ` <span style="color:var(--status-critical)" title="${esc(t('flagOutlier'))}">✕</span>` : ''}` },   // ✕ = outlier
       { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
-      { k: 'cQ1', edit: 'q1', cls: 'txt', text: (it) => it.q1 },
-      { k: 'cQ2', edit: 'q2', cls: 'txt', text: (it) => it.q2 },
-      { k: 'cNoMarkWhy', run: true, edit: 'no_mark_why', editIf: (it) => runStatus(it.run) !== 'marked', cls: 'txt',
-        text: (it) => it.run.no_mark_why, locked: () => '<span class="text-slate-500">–</span>' },   // participant marked → nothing to explain
+      { k: 'cQ1', edit: 'q1', editIf: (it) => Boolean(it.mark), cls: 'txt', text: (it) => it.q1, locked: (it) => (isNum(it.time) ? esc(it.q1) : '<span class="text-slate-500">–</span>') },
+      { k: 'cQ2', edit: 'q2', editIf: (it) => Boolean(it.mark), cls: 'txt', text: (it) => it.q2, locked: (it) => (isNum(it.time) ? esc(it.q2) : '<span class="text-slate-500">–</span>') },
+      { k: 'cNoMarkWhy', edit: 'no_mark_why', editIf: (it) => !isNum(it.time), cls: 'txt',
+        text: (it) => it.noMarkWhy, locked: () => '<span class="text-slate-500">–</span>' },   // this event was marked → nothing to explain
       { k: 'cObs', run: true, edit: 'conductor_observations', cls: 'txt', text: (it) => it.run.conductor_observations },
       { k: 'cNotes', run: true, edit: 'notes', cls: 'txt', text: (it) => it.run.notes },
       { k: 'cValid', run: true, v: (it) => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-emerald-400" data-valid="${esc(it.run.id)}" ${it.run.run_valid ? 'checked' : ''} /><span class="${it.run.run_valid ? 'text-emerald-300' : 'text-rose-300'}">${it.run.run_valid ? 'Y' : 'N'}</span></label>` },
@@ -762,9 +745,9 @@
   // ----- Interview completeness (answers are typed in here after the session) -----
   function itemInterviewPending(it) {
     const st = runStatus(it.run);
-    if (st === 'marked') return !String(it.q1 || '').trim() || !String(it.q2 || '').trim();
-    if (st === 'nomark') return !String(it.run.no_mark_why || '').trim();
-    return false;
+    if (st !== 'marked' && st !== 'nomark') return false;
+    if (isNum(it.time)) return !String(it.q1 || '').trim() || !String(it.q2 || '').trim();
+    return !String(it.noMarkWhy || '').trim();
   }
   function hasRuns(pid) { return model.runs.some((r) => r.participant_id === pid); }
   // Completed only when the session was finished AND all three scenarios have a result (marked / no mark / invalid)
@@ -784,77 +767,28 @@
   }
 
   // ===========================================================================
-  // RUN MODAL (view + corrections)
+  // Chart dots / progress cells open that round in the data table (editing happens there)
   // ===========================================================================
-  let modalItem = null;
-  function openModal(key) {
+  function jumpToRun(key) {
     const it = model.itemByKey.get(key);
     if (!it) return;
-    modalItem = it;
-    const r = it.run;
-    const s = model.scenarios.find((x) => x.scenario === r.scenario);
-    const fl = model.flags.get(it.key) || {};
-    $('mTitle').textContent = `${r.participant_id} · ${scFull(s)}${it.n > 1 ? ` · ${t('markOf', { i: it.idx, n: it.n })}` : ''}`;
-    $('mSub').textContent = `Run #${r.run_number ?? ''}${r.recording_file ? ` · ${r.recording_file}` : ''}`;
-    const stat = (label, value, extra = '') => `<div class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"><div class="text-[11px] text-slate-400">${esc(label)}</div><div class="font-mono font-semibold">${value}</div>${extra}</div>`;
-    $('mStats').innerHTML = stat(t('cOnset'), `${f2(r.event_onset_sec)} s`)
-      + stat(t('cMarked'), `${f2(it.time)} s`) + stat('Δt', `${sgn(it.delta)} s`)
-      + stat(t('cStatus'), esc(statusLabel(runStatus(r))) + (fl.outlier ? ` · <span style="color:var(--status-critical)">✕ ${esc(t('flagOutlier'))}</span>` : ''));
-    // All marks of this run; click one to switch to its row
-    const sibs = model.itemsByRun.get(r.id) || [];
-    $('mMarks').innerHTML = it.n > 1 ? `${esc(t('marks'))}: ` + sibs.map((x) => x.key === it.key
-      ? `<span class="pill text-white border-sky-400 bg-sky-500/20">#${x.idx} ${f2(x.time)}s</span>`
-      : `<button type="button" class="pill text-slate-300 border-slate-600 hover:border-sky-400" data-mark-key="${esc(x.key)}">#${x.idx} ${f2(x.time)}s</button>`).join(' ') : '';
-    $('mQ1').value = it.q1; $('mQ2').value = it.q2;
-    $('mNoMarkWhy').value = r.no_mark_why || ''; $('mObs').value = r.conductor_observations || '';
-    // Marked runs get Q1/Q2 (one set per mark); "no moment" runs get the no-mark question. Show both only if both already hold text.
-    const nm = Boolean(r.no_moment_marked);
-    $('mMarkedQs').classList.toggle('hidden', nm && !it.q1 && !it.q2);
-    $('mNoMarkQ').classList.toggle('hidden', !nm && !r.no_mark_why);
-    $('mValid').checked = Boolean(r.run_valid);
-    $('mOnset').value = r.event_onset_sec ?? '';
-    $('mNotes').value = r.notes || '';
-    $('runModal').classList.remove('hidden');
-    $('runModal').classList.add('flex');
-  }
-  function closeModal() { $('runModal').classList.add('hidden'); $('runModal').classList.remove('flex'); modalItem = null; }
-
-  async function saveModal() {
-    const it = modalItem, r = it.run;
-    const now = new Date().toISOString();
-    const onset = $('mOnset').value === '' ? null : Math.round(parseFloat($('mOnset').value) * 100) / 100;
-    const q1 = $('mQ1').value, q2 = $('mQ2').value;
-    const patch = { run_valid: $('mValid').checked, notes: $('mNotes').value, no_mark_why: $('mNoMarkWhy').value, conductor_observations: $('mObs').value, updated_at: now };
-    // Q1/Q2 belong to the mark; the first mark's answers are mirrored on the run as well
-    if (!it.mark || it.idx === 1) { patch.q1_why = q1; patch.q2_earlier_later = q2; }
-    if (onset !== r.event_onset_sec) { patch.event_onset_sec = onset; patch.onset_source = 'manual'; }
-    $('mSave').disabled = true;
-    const { error } = await sb.from('runs').update(patch).eq('id', r.id);
-    let markErr = null;
-    if (!error && it.mark) {
-      const mPatch = { q1_why: q1, q2_earlier_later: q2, updated_at: now };
-      const res = await sb.from('marks').update(mPatch).eq('id', it.mark.id);
-      markErr = res.error;
-      if (!markErr) Object.assign(it.mark, mPatch);
-    }
-    $('mSave').disabled = false;
-    if (error) { showToast(t('saveFailed', { e: error.message }), 'error'); return; }
-    Object.assign(r, patch);
-    r.delta_sec = isNum(r.marked_time_sec) && isNum(r.event_onset_sec) ? Math.round((r.marked_time_sec - r.event_onset_sec) * 100) / 100 : null;
-    if (markErr) { render(); showToast(t('saveMarkFailed', { e: markErr.message }), 'error'); return; }
-    closeModal();
-    render();
-    showToast(t('saved'), 'success');
+    $('tooltip').classList.add('hidden');
+    setTab('table');
+    $('fScenario').value = it.run.scenario; $('fStatus').value = ''; $('fParticipant').value = it.run.participant_id; $('fSearch').value = '';
+    renderRunsTable();
+    const tr = $('runsTable').querySelector(`tr[data-key="${CSS.escape(key)}"]`);
+    if (tr) { tr.scrollIntoView({ block: 'center' }); $('runsTable').querySelectorAll(`tr[data-rid="${CSS.escape(it.run.id)}"]`).forEach((x) => x.classList.add('hov')); }
   }
 
   // ----- Inline cell editing in the data table -----
   let editing = null;   // { td, key, field, orig }
-  const RUN_COL = { no_mark_why: 'no_mark_why', conductor_observations: 'conductor_observations', notes: 'notes' };
+  const RUN_COL = { conductor_observations: 'conductor_observations', notes: 'notes' };
   const P_COL = { closing: 'closing_notes' };
   function cellValue(it, field) {
     if (field === 'q1') return it.q1;
     if (field === 'q2') return it.q2;
-    if (field === 'onset') return isNum(it.run.event_onset_sec) ? String(it.run.event_onset_sec) : '';
+    if (field === 'onset') return isNum(it.ev.onset_sec) ? String(it.ev.onset_sec) : '';
+    if (field === 'no_mark_why') return it.noMarkWhy;
     if (P_COL[field]) return (model.pMap.get(it.run.participant_id) || {})[P_COL[field]] || '';
     return it.run[RUN_COL[field]] || '';
   }
@@ -903,24 +837,28 @@
     const now = new Date().toISOString();
     td.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     let error = null;
+    // events live in runs.events: change one event and write the whole list back
+    const saveEvent = async (change) => {
+      const evs = r.events.map((e) => { const c = { n: e.n, label: e.label, onset_sec: e.onset_sec, source: e.source, no_mark_why: e.no_mark_why }; if (e.n === it.ev.n) change(c); return c; });
+      const patch = { events: evs, updated_at: now };
+      if (evs[0]) { patch.event_onset_sec = evs[0].onset_sec; patch.onset_source = evs[0].source; }
+      const res = await sb.from('runs').update(patch).eq('id', r.id);
+      if (!res.error) Object.assign(r, patch, { events: evs.map((e) => ({ ...e })) });
+      return res.error;
+    };
     if (field === 'q1' || field === 'q2') {
       const col = field === 'q1' ? 'q1_why' : 'q2_earlier_later';
-      // Q1/Q2 belong to the mark; the first mark's answers are mirrored on the run
-      if (!it.mark || it.idx === 1) ({ error } = await sb.from('runs').update({ [col]: raw, updated_at: now }).eq('id', r.id));
-      if (!error && !it.mark) Object.assign(r, { [col]: raw, updated_at: now });
-      if (!error && it.mark) {
-        if (it.idx === 1) Object.assign(r, { [col]: raw, updated_at: now });
-        const res = await sb.from('marks').update({ [col]: raw, updated_at: now }).eq('id', it.mark.id);
-        if (res.error) error = { message: t('saveMarkFailed', { e: res.error.message }), full: true };
-        else Object.assign(it.mark, { [col]: raw, updated_at: now });
-      }
+      const res = await sb.from('marks').update({ [col]: raw, updated_at: now }).eq('id', it.mark.id);
+      if (res.error) error = { message: t('saveMarkFailed', { e: res.error.message }), full: true };
+      else Object.assign(it.mark, { [col]: raw, updated_at: now });
     } else if (field === 'onset') {
       const v = raw.trim() === '' ? null : Math.round(parseFloat(raw) * 100) / 100;
-      const patch = { event_onset_sec: Number.isNaN(v) ? null : v, onset_source: 'manual', updated_at: now };
-      ({ error } = await sb.from('runs').update(patch).eq('id', r.id));
-      if (!error) {
-        Object.assign(r, patch);
-        r.delta_sec = isNum(r.marked_time_sec) && isNum(r.event_onset_sec) ? Math.round((r.marked_time_sec - r.event_onset_sec) * 100) / 100 : null;
+      error = await saveEvent((e) => { e.onset_sec = Number.isNaN(v) ? null : v; e.source = 'manual'; });
+    } else if (field === 'no_mark_why') {
+      error = await saveEvent((e) => { e.no_mark_why = raw; });
+      if (!error && it.evIdx === 0 && r.no_mark_why) {   // the old run-level answer moves onto event 1
+        const res = await sb.from('runs').update({ no_mark_why: '' }).eq('id', r.id);
+        if (!res.error) r.no_mark_why = '';
       }
     } else if (P_COL[field]) {
       const patch = { [P_COL[field]]: raw };
@@ -1040,15 +978,15 @@
       { h: t('cId'), lvl: 'run', w: 10, v: (it) => it.run.participant_id },
       { h: t('cScenario'), lvl: 'run', w: 22, v: (it, s) => scLabel(s) },
       { h: t('cRun'), lvl: 'run', w: 6, v: (it) => it.run.run_number ?? '' },
-      { h: t('cMarkNo'), w: 8, v: (it) => (it.n > 1 ? `${it.idx} / ${it.n}` : it.idx ? '1' : '') },
-      { h: u('cOnset'), lvl: 'run', w: 10, v: (it) => val(it.run.event_onset_sec) },
+      { h: t('cEvent'), w: 16, v: (it) => evLabel(it.ev) },
+      { h: u('cOnset'), w: 10, v: (it) => val(it.ev.onset_sec) },
       { h: u('cMarked'), w: 10, v: (it) => val(it.time) },
       { h: u('cDelta'), w: 9, v: (it) => val(it.delta) },
       { h: t('cStatus'), lvl: 'run', w: 10, v: (it) => statusLabel(runStatus(it.run)) },
       { h: t('cNoMark'), lvl: 'run', w: 9, v: (it) => (it.run.no_moment_marked ? 'Y' : 'N') },
       { h: t('cQ1'), w: 40, v: (it) => it.q1 },
       { h: t('cQ2'), w: 40, v: (it) => it.q2 },
-      { h: t('cNoMarkWhy'), lvl: 'run', w: 30, v: (it) => (runStatus(it.run) === 'marked' ? '–' : it.run.no_mark_why || '') },
+      { h: t('cNoMarkWhy'), w: 30, v: (it) => (isNum(it.time) ? '–' : it.noMarkWhy || '') },
       { h: t('cObs'), lvl: 'run', w: 30, v: (it) => it.run.conductor_observations || '' },
       { h: t('cNotes'), lvl: 'run', w: 30, v: (it) => it.run.notes || '' },
       { h: t('cValid'), lvl: 'run', w: 8, v: (it) => YN(Boolean(it.run.run_valid)) },
@@ -1078,7 +1016,7 @@
     });
     // ---- Summary sheet: as the summary table, plus the chosen method ----
     const sHead = ['sScenario', 'sN', 'sMean', 'sSD', 'sLower', 'sUpper', 'sOut', 'sKept', 'sFinal', 'sFinalSD', 'sNoMark'].map((k, i) => `${t(k)}${[2, 3, 8, 9].includes(i) ? ' (s)' : ''}`);
-    const summary = [[t('summaryTitle')], [`${t('statMethod')}: ${t(statMethod === 'all' ? 'methodAll' : 'methodFirst')}`], [], sHead,
+    const summary = [[t('summaryTitle')], [`${t('statMethod')}: ${t('methodPooled')}`], [], sHead,
       ...model.summary.map((x) => [scLabel(x.s), x.n, val(x.mean), val(x.sd), val(x.lower), val(x.upper), x.nOutliers, x.nKept, val(x.finalMean), val(x.finalSd), x.nNoMark]),
       [], [t('summaryRule')]];
     // ---- Progress sheet: as the progress table ----
@@ -1088,7 +1026,7 @@
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
         const st = !hasRuns(pid) ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
         const its = r ? model.itemsByRun.get(r.id) || [] : [];
-        return st === 'marked' ? `${statusLabel(st)} ${sgn(its.length ? its[0].delta : r.delta_sec)}${its.length > 1 ? ` (+${its.length - 1})` : ''}` : statusLabel(st);
+        return st === 'marked' ? `${statusLabel(st)} ${its.map((it) => `E${it.ev.n} ${isNum(it.time) ? sgn(it.delta) : '–'}`).join(' · ')}` : statusLabel(st);
       });
       const ss = sessionState(pid);
       progress.push([pid, orderedScenariosFor(pid).map((x) => L(x.scenario_number)).join(' → '), ...cells, ss === 'done' ? t('completed') : ss === 'early' ? t('endedEarly') : ss ? t('inProgress') : '']);
@@ -1164,7 +1102,6 @@
   }
   document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('pilotToggle').addEventListener('change', (e) => { includePilot = e.target.checked; render(); });
-  $('methodSelect').addEventListener('change', (e) => { statMethod = e.target.value === 'all' ? 'all' : 'first'; render(); });
   document.querySelectorAll('input[name="delScope"]').forEach((x) => x.addEventListener('change', syncDelModal));
   $('delConfirm').addEventListener('input', syncDelModal);
   $('delGo').addEventListener('click', doDelete);
@@ -1178,14 +1115,13 @@
   });
   $('runsTable').addEventListener('mouseleave', () => { $('runsTable').querySelectorAll('tr.hov').forEach((x) => x.classList.remove('hov')); $('runsTable').dataset.hov = ''; });
   $('runsTable').addEventListener('change', (e) => { const b = e.target.closest('[data-valid]'); if (b) setRunValid(b.dataset.valid, b.checked, b); });
-  $('mMarks').addEventListener('click', (e) => { const b = e.target.closest('[data-mark-key]'); if (b) openModal(b.dataset.markKey); });
   ['fScenario', 'fStatus'].forEach((id) => $(id).addEventListener('change', renderRunsTable));
   $('fParticipant').addEventListener('input', renderRunsTable);
   $('fSearch').addEventListener('input', renderRunsTable);
 
-  // Click anything carrying data-run → run modal
+  // Click a chart dot / progress cell (data-run) → that round in the data table
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#runModal') || e.target.closest('#delModal')) return;
+    if (e.target.closest('#delModal')) return;
     const ed = e.target.closest('#runsTable [data-ed]');
     if (ed) return ed.dataset.ed === 'save' ? saveEdit() : cancelEdit();
     const ec = e.target.closest('#runsTable td[data-field]');
@@ -1195,10 +1131,10 @@
     const del = e.target.closest('[data-del]');
     if (del) return openDelModal(del.dataset.del);
     const el = e.target.closest('[data-run]');
-    if (el) return openModal(el.dataset.run);
+    if (el) return jumpToRun(el.dataset.run);
     if (e.target.closest('[data-go="interview"]')) { setTab('table'); $('fStatus').value = 'interview'; renderRunsTable(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closeDelModal(); togglePageMenu(false); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDelModal(); togglePageMenu(false); } });
 
   function togglePageMenu(open) {
     const menu = $('pageSwitchMenu');
