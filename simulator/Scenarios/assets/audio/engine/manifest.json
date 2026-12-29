@@ -1,0 +1,13 @@
+{
+  "_comment": "role -> file relative to THIS directory. Set a role to null to silence it. This is the set the SCENARIOS load. Recipe (owner-approved 2026-07-23): freesound #236903 'VW Golf GLE 1.8 1992 idle, interior' by JoniHeinonen pitched DOWN 0.8x = the idle; mid = 1.4x of that base; high = 2.0x = exactly ONE OCTAVE (harmonics align with the idle's — non-octave highs sounded off). Rebuild via tools/audio_gen/derive_engine_bands.py --base fs_vwgolf_low_idle.wav --mid 1.4 --high 2.0 --prefix vwgolf_low20_engine. LICENSE: the VW recording is CC-BY — attribution REQUIRED, see ../CREDITS.txt. Superseded A/B sets live in ../_archive/engine/ (gitignored).",
+  "_name": "VW Golf LOW, high octave 2.0x (CC-BY)",
+  "target_sr": 44100,
+  "roles": {
+    "engine_idle": "fs_vwgolf_low_idle.wav",
+    "engine_mid": "vwgolf_low20_engine_mid.wav",
+    "engine_high": "vwgolf_low20_engine_high.wav",
+    "tire_skid": "fs_tire_skid.wav",
+    "brake_squeal": "fs_brake_screech.wav",
+    "wind_loop": null
+  }
+}

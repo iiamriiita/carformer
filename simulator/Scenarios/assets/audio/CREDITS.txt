@@ -1,0 +1,22 @@
+Audio asset credits — freesound.org sources
+============================================
+
+ATTRIBUTION REQUIRED (CC-BY):
+- engine/fs_vwgolf_low_idle.wav (and the derived vwgolf_low20_engine_*.wav):
+  "CAR-ENGINE, Volkswagen Golf GLE 1.8 1992 Automatic, engine running idle,
+  interior-0001.wav" by JoniHeinonen — CC-BY 3.0 —
+  https://freesound.org/s/236903/
+  (pitched 0.8x; mid/high bands pitch-derived at 1.4x / 2.0x)
+  This credit must accompany any distribution of the study software.
+
+CC0 (no attribution required; listed as courtesy):
+- engine/fs_tire_skid.wav — "Chrysler LHS tire squeal 01" by audible-edge,
+  https://freesound.org/s/71736/
+- engine/fs_brake_screech.wav — "Chrysler LHS tire squeal 02" by
+  audible-edge, https://freesound.org/s/71737/
+- ambience/fs_rain_light.wav — "Rain on car windshield and roof interior"
+  by Borgory, https://freesound.org/s/650775/
+- ambience/fs_rain_heavy.wav — "Rain heavy inside car windshield PEI
+  Summer 03" by TRP, https://freesound.org/s/574674/
+- sfx/fs_recalculating.wav — "Beep_06_double" by PaulMorek,
+  https://freesound.org/s/330069/

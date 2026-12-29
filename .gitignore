@@ -3,3 +3,6 @@
 *.mov
 *.mkv
 *.avi
+__pycache__/
+.minimap_cache/
+simulator/data/

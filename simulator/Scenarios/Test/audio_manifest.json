@@ -1,0 +1,20 @@
+{
+  "_comment": "role -> .wav path relative to Test/. HUMAN-EDITABLE: point a role at a different car_audio/ file or set null to silence it. The preview uses this as-is; DELETE this file (or run audio_inspector.py) to rebuild from car_audio/.",
+  "_roles": {
+    "engine_idle": "required low engine bed",
+    "engine_mid": "optional mid-rev engine (higher fundamental)",
+    "engine_high": "optional high-rev engine (enables the rev crossfade)",
+    "tire_skid": "sustained skid noise",
+    "brake_squeal": "high-frequency brake squeal",
+    "wind_loop": "low-passed wind bed"
+  },
+  "target_sr": 44100,
+  "roles": {
+    "engine_idle": "audio/car_audio/65397__robinhood76__00709-causeway-driving-1.wav",
+    "engine_mid": "audio/car_audio/95615__robinhood76__01618-low-sounding-engine.wav",
+    "engine_high": "audio/car_audio/58175__robinhood76__00231-fiat-126-crossroads.wav",
+    "tire_skid": "audio/car_audio/245080__robinhood76__05166-car-driving-on-frosted-snow.wav",
+    "brake_squeal": "audio/car_audio/58243__robinhood76__00238-stop-keys-and-manual-brake.wav",
+    "wind_loop": "audio/car_audio/581241__robinhood76__10522-driving-with-open-windows-loop.wav"
+  }
+}

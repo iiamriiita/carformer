@@ -1,0 +1,21 @@
+{
+  "event": "scenario_1",
+  "source": "edge-tts en-US-JennyNeural",
+  "banners": [
+    {
+      "banner": 1,
+      "clip": "L01.wav",
+      "duration_s": 4.704014
+    },
+    {
+      "banner": 2,
+      "clip": "L02.wav",
+      "duration_s": 3.48
+    },
+    {
+      "banner": 3,
+      "clip": "L03.wav",
+      "duration_s": 2.352018
+    }
+  ]
+}

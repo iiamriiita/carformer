@@ -1,0 +1,49 @@
+# Sound registry — name -> file, relative to this directory.
+# Handlers trigger by NAME (common/audio.py); event YAML `audio:` slots may
+# also use these names.
+#
+# Provenance prefixes:
+#   fs_*  — freesound.org recordings (all CC0; fetched via
+#           tools/audio_gen/freesound_fetch.py)
+#   reroute_dark* — purpose-synthesized (see comment below)
+
+sounds:
+  # one-shot SFX (registry defaults wired into the trigger hooks)
+  streak_chime:       sfx/fs_streak_kaching.wav    # fs #184438 CapsLok — cash-register kaching
+  coin_pickup:        sfx/fs_coin_pickup.wav       # fs #350869 cabled_mess
+  pause_toggle:       sfx/fs_pause_toggle.wav      # fs #776443 chaferwitt
+  parking_success:    sfx/fs_parking_success.wav   # fs #380482 Jofae (short chime)
+  takeover_warning:   sfx/fs_takeover_warning.wav  # fs #753358 LukaCafuka
+  takeover_engage:    sfx/fs_takeover_engage.wav   # fs #320181 dland
+  takeover_fail:      sfx/reroute_dark_alt.wav     # dark -1-octave double beep (same family as recalculating_dark)
+  prompt_chime:       sfx/fs_prompt_chime.wav      # fs #614832 arseniiv
+  recalculating:      sfx/fs_recalculating.wav   # freesound #330069 (PaulMorek, CC0)
+  # NVLA reroute: dark descending minor tone (synth). Alternate available:
+  # sfx/reroute_dark_alt.wav (= the #330069 beep pitched -1 octave).
+  recalculating_dark: sfx/reroute_dark.wav
+  weather_worsen:     sfx/fs_weather_worsen.wav    # fs #712914 greyfeather
+  collision_bang:     sfx/fs_collision_bang.wav    # fs #536766 egomassive
+
+  # music stingers
+  trumpet_fanfare:    music/fs_trumpet_fanfare.wav   # fs #592096 Empiremonkey
+
+  # ambience beds (looped on the crossfade channel pair)
+  ambience_goldenhour: ambience/fs_goldenhour.wav     # fs #334526 cybergrrl
+  # real recordings: freesound #650775 (Borgory) / #574674 (TRP), both CC0
+  ambience_rain_light: ambience/fs_rain_light.wav
+  ambience_rain_heavy: ambience/fs_rain_heavy.wav
+  ambience_night_wind: ambience/fs_night_wind.wav     # fs #735347 Vrymaa
+  ambience_tension:    ambience/fs_tension.wav        # fs #452999 Breviceps
+
+  # voice lines (Phase B: generate with tools/audio_gen -> Kokoro after
+  # `sudo apt install espeak-ng`, then add entries here, e.g.:)
+  # voice_autopilot_takeover:  voice/voice_takeover_engaged.wav
+  # voice_autopilot_failing:   voice/voice_autopilot_failing.wav
+  # voice_victory_intro:       voice/voice_victory_intro.wav
+  # voice_victory_outro:       voice/voice_victory_outro.wav
+  #
+  # 2026-08-05: PVHA voice-over landed WITHOUT registry names — the
+  # per-event clips live in voice/<event_id>/ and are resolved through
+  # each event's voice/<event_id>/manifest.json (banner/phase timing is
+  # clip-driven; see PVHA/CLAUDE_PVHA.md §39). Registry entries here are
+  # only needed for sounds referenced BY NAME.
