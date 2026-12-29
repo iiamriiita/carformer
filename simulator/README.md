@@ -11,6 +11,21 @@ https://iiamriiita.github.io/carformer/
 | `CUSTOM_NEAR_MISS` | Town10HD_Opt | Near miss |
 | `CUSTOM_DETOUR` | Town03 | Time pressure + detour |
 
+## Install on a new computer
+
+Needs Ubuntu 24.04, an NVIDIA graphics card with its driver, about 60 GB of free disk
+space and a Logitech G29 wheel (the keyboard also works).
+
+```bash
+git clone https://github.com/iiamriiita/carformer.git
+cd carformer/simulator
+./setup.sh
+```
+
+`setup.sh` installs the Python packages and downloads CARLA 0.9.16 (8.3 GB) from its
+official server. CARLA is not in this repository because GitHub allows at most 100 MB
+per file. Both maps used here are part of that download.
+
 ## Record a participant
 
 On the simulator's own desktop:
