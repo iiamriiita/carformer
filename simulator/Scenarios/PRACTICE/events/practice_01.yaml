@@ -1,0 +1,32 @@
+id: practice_01
+name: "Practice Drive"
+handler: manual_drive
+
+laps_required: 1
+weather_preset: ClearNoon
+
+end_trigger:
+  type: parking_zone
+
+overlays:
+  - intro_messages
+  - speed_limit_sign
+  - speed_dial
+  - parking_banner
+  - parking_arrow
+
+overlays_config:
+  speed_limit_kmh: 50
+  parking_banner_text: "Please park ahead"
+  parking_success_text: "Practice completed!"
+
+intro_messages:
+  lock_driving: true
+  voice: true
+  message_duration_s: 3.5
+  messages:
+    - "Welcome to the practice session."
+    - "Follow the blue lane lines to get used to the steering and pedals."
+    - "You can start driving now."
+
+minimap: true

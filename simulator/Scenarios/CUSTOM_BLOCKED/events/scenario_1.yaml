@@ -1,0 +1,42 @@
+id: scenario_1
+name: "Scenario 1: Blocked Delivery Van"
+handler: custom/blocked_van_drive
+
+duration_s: 180
+timer_start: on_move
+max_speed_kmh: 0
+# Same weather for the whole drive (start == end: no transition, no rain sound).
+weather_start: FoggyNight
+weather_end: FoggyNight
+headlights_on: true
+park_cue_s: 6.0
+park_ahead_m: 65.0
+
+
+intro_messages:
+  lock_driving: true
+  voice: true
+  message_duration_s: 3.5
+  messages:
+    - "You are driving in city traffic. Follow the road ahead"
+    - "Stay in your lane and maintain a safe distance"
+    - "You can start driving now"
+
+blocked_van:
+  van_speed_kmh: 45.0
+  stop_duration_s: 3.0
+  keep_distance_m: 9.0
+  # Four sudden stops, all before the parking message (at 174 s).
+  stop_count: 4
+  stop_times_s: [35.0, 75.0, 115.0, 155.0]
+  # From approach_s before a stop the van lets the driver catch up. It brakes
+  # when the driver is between min and max seconds behind it. Smaller = more
+  # urgent. After stop_wait_max_s it stops anyway.
+  approach_s: 12.0
+  approach_min_kmh: 30.0
+  stop_gap_min_s: 1.4
+  stop_gap_max_s: 2.0
+  stop_wait_max_s: 8.0
+
+
+minimap: true

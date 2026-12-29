@@ -1,0 +1,45 @@
+id: scenario_2
+name: "Scenario 2: Near Miss Pedestrian"
+handler: custom/near_miss_drive
+
+duration_s: 180
+timer_start: on_move
+max_speed_kmh: 55
+# Same weather for the whole drive (start == end: no transition, no rain sound).
+weather_start: FoggyNight
+weather_end: FoggyNight
+headlights_on: true
+park_cue_s: 6.0
+park_ahead_m: 65.0
+
+intro_messages:
+  lock_driving: true
+  voice: true
+  message_duration_s: 3.0
+  messages:
+    - "You are driving along a city avenue"
+    - "Keep a steady speed and stay alert for your surroundings"
+    - "You can start driving now"
+
+near_miss:
+  spawn_ahead_m: 35.0
+  # The pedestrian already stands at the roadside when the car is this far away.
+  appear_ahead_m: 90.0
+  # Sprinting (2.8 = fast walk). Slower + late start = the car hits the pedestrian.
+  pedestrian_speed_mps: 5.0
+  # Starts to cross when the car is this many seconds away. Smaller = less time
+  # to react. Never closer than min or further than max metres.
+  crossing_trigger_s: 2.0
+  crossing_min_m: 6.0
+  crossing_max_m: 28.0
+  # Metros exactos recorridos por el coche en los que salta un peatón fijo 35 m por delante:
+  trigger_distances_m: [110.0, 420.0, 760.0, 1100.0, 1500.0, 1900.0, 2200.0, 2600.0, 3000.0, 3400.0, 3800.0, 4200.0, 4600.0, 5000.0]
+
+minimap: true
+overlays:
+  minimap: true
+  nav_path: true
+  lane_edges: true
+  speed_limit_sign: true
+  speedometer: true
+

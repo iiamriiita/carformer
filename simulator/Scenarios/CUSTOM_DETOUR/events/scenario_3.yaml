@@ -1,0 +1,51 @@
+id: scenario_3
+name: "Scenario 3: Time Pressure & Detour"
+handler: custom/detour_pressure_drive
+
+duration_s: 120
+timer_start: on_move
+max_speed_kmh: 55
+# Same weather for the whole drive (start == end: no transition, no rain sound).
+weather_start: FoggyNight
+weather_end: FoggyNight
+headlights_on: true
+park_cue_s: 6.0
+park_ahead_m: 65.0
+
+overlays:
+  minimap: true
+  nav_path: true
+  lane_edges: true
+  speed_limit_sign: true
+  speedometer: true
+
+fake_eta:
+  enabled: true
+  start_min: 18
+  real_s_per_min: 120.0
+
+intro_messages:
+  lock_driving: true
+  voice: true
+  message_duration_s: 3.0
+  messages:
+    - "You are running late for an urgent appointment. Watch your arrival time."
+    - "Heavy vehicles may block your route ahead — turn to detour and follow the recalculated path."
+    - "You can start driving now."
+
+show_remaining_time: true
+
+# Where the map leads from the start, and where the car parks at the end.
+destination: {x: 82.0, y: -44.6, radius: 5.0}
+
+# Roadblocks: a truck at x, y and a bus beside it, in place before the drive
+# starts. The message comes announce_m before a roadblock and the blue line
+# goes off the map. It comes back once the driver has turned off by themselves,
+# or after search_max_s so that nobody gets stuck.
+detour_event:
+  announce_m: 55.0
+  search_max_s: 30.0
+  roadblocks:
+    - {x: -4.0, y: 23.6}
+    - {x: -61.4, y: -136.1}
+    - {x: 8.6, y: -193.8}
