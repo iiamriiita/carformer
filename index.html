@@ -700,7 +700,7 @@
   const numOrNull = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : round2(Number(v)));
   function cleanEvents(list) {
     return (Array.isArray(list) ? list : []).map((e, i) => ({ n: i + 1, label: String(e.label || ''), onset_sec: numOrNull(e.onset_sec),
-      source: e.source || 'manual', no_mark_why: String(e.no_mark_why || '') }));
+      source: e.source || 'manual', no_mark_why: String(e.no_mark_why || ''), observation: String(e.observation || '') }));
   }
   function defaultEventsOf(s) {
     const d = Array.isArray(s.default_events) && s.default_events.length ? s.default_events
@@ -1465,7 +1465,7 @@
     const s = currentScenario();
     const run = currentRun();
     const old = run.events || [];
-    run.events = defaultEventsOf(s).map((e, i) => ({ ...e, source: 'preset', no_mark_why: (old[i] && old[i].no_mark_why) || '' }));
+    run.events = defaultEventsOf(s).map((e, i) => ({ ...e, source: 'preset', no_mark_why: (old[i] && old[i].no_mark_why) || '', observation: (old[i] && old[i].observation) || '' }));
     normEvents(run.scenario);
     renderEvents();
     renderMarkResult();

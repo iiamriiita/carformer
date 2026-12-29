@@ -125,6 +125,8 @@ alter table public.runs      add column if not exists events         jsonb not n
 alter table public.marks     add column if not exists event_number   int;
 -- 分析頁可以把標記設成「不依附任何事件」：沒有 Δt，不算進統計
 alter table public.marks     add column if not exists detached       boolean not null default false;
+-- 分析頁的觀察備註：每個標記一格（沒有標記的事件存在 runs.events 的 observation）
+alter table public.marks     add column if not exists observation    text not null default '';
 -- 研究人員手動指定的標記編號：'1'、'2'… = 算到該事件；'a'、'b'… = 其他標記；null = 自動
 alter table public.marks     add column if not exists mark_label     text;
 

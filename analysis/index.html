@@ -418,7 +418,7 @@
   // run.events = [{n, label, onset_sec, source, no_mark_why}]; old rounds without it get their single onset as event 1
   function withEvents(r) {
     let evs = (Array.isArray(r.events) ? r.events : []).map((e, i) => ({ n: isNum(e.n) ? Number(e.n) : i + 1, label: String(e.label || ''),
-      onset_sec: isNum(e.onset_sec) ? Number(e.onset_sec) : null, source: e.source || 'manual', no_mark_why: String(e.no_mark_why || '') }));
+      onset_sec: isNum(e.onset_sec) ? Number(e.onset_sec) : null, source: e.source || 'manual', no_mark_why: String(e.no_mark_why || ''), observation: String(e.observation || '') }));
     if (!evs.length) evs = [{ n: 1, label: '', onset_sec: r.event_onset_sec, source: r.onset_source || 'manual', no_mark_why: '', legacy: true }];
     r.events = evs;
     return r;
@@ -506,7 +506,10 @@
     // top to bottom in time order: a mark at its time, an event without marks at its onset
     const at = (it) => (isNum(it.time) ? it.time : it.ev && isNum(it.ev.onset_sec) ? it.ev.onset_sec : Infinity);
     out.sort((a, b) => at(a) - at(b) || (isNum(a.time) - isNum(b.time)));
-    out.forEach((it, k) => { it.key = k ? `${r.id}#${k + 1}` : r.id; });
+    out.forEach((it, k) => {
+      it.key = k ? `${r.id}#${k + 1}` : r.id;
+      it.obs = (it.mark ? it.mark.observation : it.ev && it.ev.observation) || (k === 0 ? r.conductor_observations || '' : '');
+    });
     return out;
   }
 
@@ -729,7 +732,7 @@
     $('runsTable').dataset.hov = '';
     const fs = $('fScenario').value, fst = $('fStatus').value, fp = $('fParticipant').value.trim().toUpperCase();
     const term = $('fSearch').value.trim();
-    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.noMarkWhy, it.ev ? it.ev.label : '', it.run.conductor_observations, it.run.notes, it.run.recording_file, pp.closing_notes]
+    const hit = (it) => { const pp = model.pMap.get(it.run.participant_id) || {}; return !term || [it.q1, it.q2, it.noMarkWhy, it.ev ? it.ev.label : '', it.obs, it.run.notes, it.run.recording_file, pp.closing_notes]
       .some((v) => String(v || '').toLowerCase().includes(term.toLowerCase())); };
     const rows = model.items.filter((it) => (!fs || it.run.scenario === fs)
       && (!fp || it.run.participant_id.toUpperCase().includes(fp)) && hit(it)
@@ -752,11 +755,11 @@
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => `${sgn(it.delta)}${model.flags.get(it.key).outlier ? ` <span style="color:var(--status-critical)" title="${esc(t('flagOutlier'))}">✕</span>` : ''}` },   // ✕ = outlier
       { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
       { k: 'cNoMark', run: true, v: (it) => (it.run.no_moment_marked ? '<span class="text-amber-300">Y</span>' : '<span class="text-slate-500">N</span>') },
+      { k: 'cObs', edit: 'obs', cls: 'txt', text: (it) => it.obs },   // one per row (mark / unmarked event)
       { k: 'cQ1', edit: 'q1', editIf: (it) => Boolean(it.mark), cls: 'txt', text: (it) => it.q1, locked: (it) => (isNum(it.time) ? esc(it.q1) : '<span class="text-slate-500">–</span>') },
       { k: 'cQ2', edit: 'q2', editIf: (it) => Boolean(it.mark), cls: 'txt', text: (it) => it.q2, locked: (it) => (isNum(it.time) ? esc(it.q2) : '<span class="text-slate-500">–</span>') },
       { k: 'cNoMarkWhy', edit: 'no_mark_why', editIf: (it) => !isNum(it.time), cls: 'txt',
         text: (it) => it.noMarkWhy, locked: () => '<span class="text-slate-500">–</span>' },   // this event was marked → nothing to explain
-      { k: 'cObs', run: true, edit: 'conductor_observations', cls: 'txt', text: (it) => it.run.conductor_observations },
       { k: 'cNotes', run: true, edit: 'notes', cls: 'txt', text: (it) => it.run.notes },
       { k: 'cValid', run: true, v: (it) => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-emerald-400" data-valid="${esc(it.run.id)}" ${it.run.run_valid ? 'checked' : ''} /><span class="${it.run.run_valid ? 'text-emerald-300' : 'text-rose-300'}">${it.run.run_valid ? 'Y' : 'N'}</span></label>` },
       { k: 'cRecording', run: true, cls: 'txt-sm text-xs', text: (it) => it.run.recording_file },
@@ -842,13 +845,14 @@
 
   // ----- Inline cell editing in the data table -----
   let editing = null;   // { td, key, field, orig }
-  const RUN_COL = { conductor_observations: 'conductor_observations', notes: 'notes' };
+  const RUN_COL = { notes: 'notes' };
   const P_COL = { closing: 'closing_notes' };
   function cellValue(it, field) {
     if (field === 'q1') return it.q1;
     if (field === 'q2') return it.q2;
     if (field === 'onset') return isNum(it.ev.onset_sec) ? String(it.ev.onset_sec) : '';
     if (field === 'no_mark_why') return it.noMarkWhy;
+    if (field === 'obs') return it.obs;
     if (P_COL[field]) return (model.pMap.get(it.run.participant_id) || {})[P_COL[field]] || '';
     return it.run[RUN_COL[field]] || '';
   }
@@ -899,7 +903,7 @@
     let error = null;
     // events live in runs.events: change one event and write the whole list back
     const saveEvent = async (change) => {
-      const evs = r.events.map((e) => { const c = { n: e.n, label: e.label, onset_sec: e.onset_sec, source: e.source, no_mark_why: e.no_mark_why }; if (e.n === it.ev.n) change(c); return c; });
+      const evs = r.events.map((e) => { const c = { n: e.n, label: e.label, onset_sec: e.onset_sec, source: e.source, no_mark_why: e.no_mark_why, observation: e.observation || '' }; if (e.n === it.ev.n) change(c); return c; });
       const patch = { events: evs, updated_at: now };
       if (evs[0]) { patch.event_onset_sec = evs[0].onset_sec; patch.onset_source = evs[0].source; }
       const res = await sb.from('runs').update(patch).eq('id', r.id);
@@ -919,6 +923,16 @@
       if (!error && it.evIdx === 0 && r.no_mark_why) {   // the old run-level answer moves onto event 1
         const res = await sb.from('runs').update({ no_mark_why: '' }).eq('id', r.id);
         if (!res.error) r.no_mark_why = '';
+      }
+    } else if (field === 'obs') {
+      if (it.mark) {
+        const res = await sb.from('marks').update({ observation: raw, updated_at: now }).eq('id', it.mark.id);
+        if (res.error) error = res.error; else Object.assign(it.mark, { observation: raw, updated_at: now });
+      } else error = await saveEvent((e) => { e.observation = raw; });
+      // the old run-level note (shown on the round's first row) moves onto that row
+      if (!error && r.conductor_observations && model.itemsByRun.get(r.id)[0] === it) {
+        const res = await sb.from('runs').update({ conductor_observations: '' }).eq('id', r.id);
+        if (!res.error) r.conductor_observations = '';
       }
     } else if (P_COL[field]) {
       const patch = { [P_COL[field]]: raw };
@@ -1059,10 +1073,10 @@
       { h: u('cDelta'), w: 9, v: (it) => val(it.delta) },
       { h: t('cStatus'), lvl: 'run', w: 10, v: (it) => statusLabel(runStatus(it.run)) },
       { h: t('cNoMark'), lvl: 'run', w: 9, v: (it) => (it.run.no_moment_marked ? 'Y' : 'N') },
+      { h: t('cObs'), w: 30, v: (it) => it.obs || '' },
       { h: t('cQ1'), w: 40, v: (it) => it.q1 },
       { h: t('cQ2'), w: 40, v: (it) => it.q2 },
       { h: t('cNoMarkWhy'), w: 30, v: (it) => (isNum(it.time) ? '–' : it.noMarkWhy || '') },
-      { h: t('cObs'), lvl: 'run', w: 30, v: (it) => it.run.conductor_observations || '' },
       { h: t('cNotes'), lvl: 'run', w: 30, v: (it) => it.run.notes || '' },
       { h: t('cValid'), lvl: 'run', w: 8, v: (it) => YN(Boolean(it.run.run_valid)) },
       { h: t('cRecording'), lvl: 'run', w: 22, v: (it) => it.run.recording_file || '' },
