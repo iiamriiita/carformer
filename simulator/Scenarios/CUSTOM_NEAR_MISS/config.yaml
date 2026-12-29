@@ -1,0 +1,43 @@
+camera:
+  width: 1512
+  height: 982
+  sensor_tick: 0.0167
+  fov: auto
+
+minimap:
+  size_px: 220
+  zoom: 2.0
+
+hud:
+  position: bottom
+  left_margin_px: 164
+  tail_end_px: 1536
+  bottom_margin_px: 12
+  scale: 0.85
+  panel_alpha: 175
+  show_reverse: true
+  show_automation: true
+
+quadrant: CUSTOM_NEAR_MISS
+description: "Scenario 2: Near miss (pedestrian crossing in Town10HD_Opt)"
+
+map: Town10HD_Opt
+ego_spawn:
+  x: -64.826
+  y: 24.504
+  z: 0.3
+  yaw: 0.159
+ego_model: vehicle.audi.a2
+route_file: route.json
+
+traffic_lights:
+  force_green: true
+
+ambient_traffic:
+  enabled: true
+  num_vehicles: 6
+
+events:
+  - events/scenario_2.yaml
+
+  

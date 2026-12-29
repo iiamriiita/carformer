@@ -1,0 +1,42 @@
+camera:
+  width: 1680
+  height: 1050
+  sensor_tick: 0.0167
+  fov: auto
+
+hud:
+  position: bottom
+  left_margin_px: 164
+  tail_end_px: 1536
+  bottom_margin_px: 12
+  scale: 0.85
+  panel_alpha: 175
+  show_reverse: true
+  show_automation: true
+
+minimap:
+  size_px: 220
+  zoom: 2.0
+
+
+quadrant: CUSTOM_BLOCKED
+description: "Scenario 1: Blocked delivery van with stops in Town03"
+
+map: Town03
+ego_spawn:
+  x: -5.555
+  y: -78.095
+  z: 0.3
+  yaw: 91.414
+ego_model: vehicle.audi.a2
+route_file: route.json
+
+traffic_lights:
+  force_green: true
+
+ambient_traffic:
+  enabled: true
+  num_vehicles: 12
+
+events:
+  - events/scenario_1.yaml
