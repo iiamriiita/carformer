@@ -125,6 +125,8 @@ alter table public.runs      add column if not exists events         jsonb not n
 alter table public.marks     add column if not exists event_number   int;
 -- 分析頁可以把標記設成「不依附任何事件」：沒有 Δt，不算進統計
 alter table public.marks     add column if not exists detached       boolean not null default false;
+-- 研究人員手動指定的標記編號：'1'、'2'… = 算到該事件；'a'、'b'… = 其他標記；null = 自動
+alter table public.marks     add column if not exists mark_label     text;
 
 -- 舊資料庫：允許 onset_source = 'auto'（模擬器自動載入的事件）
 alter table public.runs drop constraint if exists runs_onset_source_check;
@@ -163,7 +165,7 @@ grant select, insert, update, delete on public.scenarios, public.participants, p
 
 -- 6. Summary views：與分析頁同一套規則 -------------------------------------
 --   只算正式受測者 P01–P24（其他編號是測試資料）
---   標記不受事件限制；Δt = 標記時間 − 標記之前最近的事件的發生時間（第一個事件之前的標記用事件 1）
+--   只有數字標記（事件發生後的第一個標記，或研究人員手動指定）列入統計，每個事件最多一筆；字母標記只供質性分析（is_numbered = false）
 --   phase1_summary      ：同一情境所有事件的 Δt 合併計算（目前採用的算法）
 --   phase1_event_marks  ：一個事件一列的原始資料（以後想改成分事件計算，可直接用這張）
 --   outlier = Δt 落在該情境 mean ± 2 SD 之外（used 少於 2 筆時不判定）
@@ -179,12 +181,22 @@ with ev as (
          (e->>'onset_sec')::numeric as onset_sec, coalesce(e->>'no_mark_why', '') as no_mark_why
   from public.runs r cross join lateral jsonb_array_elements(r.events) e
 ),
-mark_ev as (   -- each mark is counted from the last event that started at or before it
+mark_ev as (   -- each mark is counted from the last event that started at or before it, unless its number was set by hand
   select m.id as mark_id, m.run_id, coalesce(
+    (select ev.n from ev where ev.run_id = m.run_id and ev.n::text = m.mark_label limit 1),
     (select ev.n from ev where ev.run_id = m.run_id and ev.onset_sec is not null and ev.onset_sec <= m.time_sec order by ev.onset_sec desc limit 1),
     (select ev.n from ev where ev.run_id = m.run_id order by ev.onset_sec nulls last, ev.n limit 1)) as n
   from public.marks m
   where not m.detached
+),
+numbered as (  -- the one mark that is the response to each event: chosen by hand, else the first mark at or after its onset without a letter
+  select distinct on (me.run_id, me.n) me.mark_id
+  from mark_ev me
+  join public.marks m on m.id = me.mark_id
+  join ev on ev.run_id = me.run_id and ev.n = me.n
+  where m.mark_label = ev.n::text
+     or (coalesce(m.mark_label, '') !~ '^[a-z]+$' and m.time_sec >= ev.onset_sec)
+  order by me.run_id, me.n, (m.mark_label is not distinct from ev.n::text) desc, m.time_sec
 )
 select
   r.participant_id,
@@ -200,15 +212,17 @@ select
   m.q2_earlier_later,
   ev.no_mark_why,
   r.run_valid,
-  r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$' as is_study_participant
+  r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$' as is_study_participant,
+  nu.mark_id is not null                     as is_numbered   -- false = lettered mark: qualitative only, not in phase1_summary
 from public.runs r
 join ev on ev.run_id = r.id
 left join mark_ev me on me.run_id = r.id and me.n = ev.n
 left join public.marks m on m.id = me.mark_id
+left join numbered nu on nu.mark_id = m.id
 union all
 -- marks unlinked from every event (set on the analysis page): no event, no Δt
 select r.participant_id, r.scenario, r.run_number, null::int, '', null::numeric, m.id, m.time_sec, null::numeric,
-       m.q1_why, m.q2_earlier_later, '', r.run_valid, r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+       m.q1_why, m.q2_earlier_later, '', r.run_valid, r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$', false
 from public.marks m join public.runs r on r.id = m.run_id
 where m.detached;
 
@@ -219,7 +233,7 @@ with (security_invoker = true) as
 with used as (
   select scenario, delta_sec
   from public.phase1_event_marks
-  where run_valid and is_study_participant and delta_sec is not null
+  where run_valid and is_study_participant and is_numbered and delta_sec is not null
 ),
 stats as (
   select scenario, count(*) as n_used, avg(delta_sec) as mean_dt, stddev_samp(delta_sec) as sd_dt
