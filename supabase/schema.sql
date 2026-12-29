@@ -114,11 +114,11 @@ where m.run_id = r.id
   and m.id = (select m2.id from public.marks m2 where m2.run_id = r.id order by m2.time_sec, m2.created_at limit 1);
 create index if not exists marks_run_id_idx on public.marks(run_id);
 
--- 每個情境可以有好幾個負面事件；每個事件受測者最多選一個時機 ------------------
+-- 每個情境可以有好幾個負面事件；受測者的標記不受事件限制 ----------------------
 --   scenarios.default_events : 情境預設的事件清單 [{n, label, onset_sec}]
 --   runs.events              : 這一輪實際的事件時間 [{n, label, onset_sec, source, no_mark_why}]
 --                              （每段錄影時間不同，所以每輪各自存；source = preset / manual）
---   marks.event_number       : 這個標記屬於第幾個事件（事件 n 之後、事件 n+1 之前按的，就算事件 n）
+--   marks.event_number       : 參考用：標記之前最近的事件（分析時一律依時間重新判斷，改事件時間會跟著變）
 --   runs.event_onset_sec / marked_time_sec 保留作相容：= 第一個事件的時間 / 最早的標記
 alter table public.scenarios add column if not exists default_events jsonb not null default '[]'::jsonb;
 alter table public.runs      add column if not exists events         jsonb not null default '[]'::jsonb;
@@ -157,7 +157,7 @@ grant select, insert, update, delete on public.scenarios, public.participants, p
 
 -- 6. Summary views：與分析頁同一套規則 -------------------------------------
 --   只算正式受測者 P01–P24（其他編號是測試資料）
---   每個標記 = 一個事件的開口時機；Δt = 標記時間 − 該事件的發生時間
+--   標記不受事件限制；Δt = 標記時間 − 標記之前最近的事件的發生時間（第一個事件之前的標記用事件 1）
 --   phase1_summary      ：同一情境所有事件的 Δt 合併計算（目前採用的算法）
 --   phase1_event_marks  ：一個事件一列的原始資料（以後想改成分事件計算，可直接用這張）
 --   outlier = Δt 落在該情境 mean ± 2 SD 之外（used 少於 2 筆時不判定）
@@ -168,24 +168,36 @@ drop view if exists public.phase1_event_marks;
 
 create view public.phase1_event_marks
 with (security_invoker = true) as
+with ev as (
+  select r.id as run_id, (e->>'n')::int as n, coalesce(e->>'label', '') as label,
+         (e->>'onset_sec')::numeric as onset_sec, coalesce(e->>'no_mark_why', '') as no_mark_why
+  from public.runs r cross join lateral jsonb_array_elements(r.events) e
+),
+mark_ev as (   -- each mark is counted from the last event that started at or before it
+  select m.id as mark_id, m.run_id, coalesce(
+    (select ev.n from ev where ev.run_id = m.run_id and ev.onset_sec is not null and ev.onset_sec <= m.time_sec order by ev.onset_sec desc limit 1),
+    (select ev.n from ev where ev.run_id = m.run_id order by ev.onset_sec nulls last, ev.n limit 1)) as n
+  from public.marks m
+)
 select
   r.participant_id,
   r.scenario,
   r.run_number,
-  (e->>'n')::int                                   as event_number,
-  coalesce(e->>'label', '')                        as event_label,
-  (e->>'onset_sec')::numeric                       as event_onset_sec,
-  m.id                                             as mark_id,
-  m.time_sec                                       as marked_time_sec,
-  round(m.time_sec - (e->>'onset_sec')::numeric, 2) as delta_sec,
+  ev.n                                       as event_number,
+  ev.label                                   as event_label,
+  ev.onset_sec                               as event_onset_sec,
+  m.id                                       as mark_id,
+  m.time_sec                                 as marked_time_sec,
+  round(m.time_sec - ev.onset_sec, 2)        as delta_sec,
   m.q1_why,
   m.q2_earlier_later,
-  coalesce(e->>'no_mark_why', '')                  as no_mark_why,
+  ev.no_mark_why,
   r.run_valid,
-  r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'   as is_study_participant
+  r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$' as is_study_participant
 from public.runs r
-cross join lateral jsonb_array_elements(r.events) e
-left join public.marks m on m.run_id = r.id and m.event_number = (e->>'n')::int;
+join ev on ev.run_id = r.id
+left join mark_ev me on me.run_id = r.id and me.n = ev.n
+left join public.marks m on m.id = me.mark_id;
 
 grant select on public.phase1_event_marks to authenticated;
 

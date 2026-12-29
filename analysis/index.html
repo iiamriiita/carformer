@@ -266,7 +266,7 @@
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
-      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。每個事件受測者最多選一個時機，每個標記算一筆，Δt = 標記時間 − 該事件的發生時間。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。',
+      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。受測者的標記不受事件限制（可以按很多次），每個標記算一筆，Δt = 標記時間 − 標記之前最近的那個事件的發生時間。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。',
       methodFirstHint: '目前：每位受測者在每個情境只取最早的一個標記（一人一筆）。其他標記仍會列在資料表，但不納入統計。',
       methodAllHint: '目前：每個標記各算一筆；同一位受測者在同一情境標了兩次就算兩筆。',
       chartTitleAll: 'Δt 分佈：每個點是一個標記（秒，事件發生 = 0）', markOf: '標記 {i} / {n}', flagNotFirst: '非第一個標記', saveMarkFailed: '標記的訪談存不進去：{e}（請先在 Supabase 重新執行 supabase/schema.sql）',
@@ -298,7 +298,7 @@
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
-      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', pooledHint: 'Method: all negative events of a scenario are pooled. The participant picks at most one moment per event; each mark counts once, Δt = marked time − that event’s onset. Each event’s data is kept separately in the data table, so it can be analysed per event later.',
+      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', pooledHint: 'Method: all negative events of a scenario are pooled. Marks are free (any number); each mark counts once, Δt = marked time − the onset of the nearest event before it. Each event’s data is kept separately in the data table, so it can be analysed per event later.',
       methodFirstHint: 'Now: only each participant\'s earliest mark per scenario counts (one row per person). Other marks stay in the data table but are left out of the statistics.',
       methodAllHint: 'Now: every mark counts as its own row; two marks by one participant in one scenario count twice.',
       chartTitleAll: 'Δt distribution: each dot is one mark (seconds, event = 0)', markOf: 'Mark {i} / {n}', flagNotFirst: 'not first mark', saveMarkFailed: 'Could not save the mark interview: {e} (re-run supabase/schema.sql in Supabase first)',
@@ -410,7 +410,7 @@
     return 'todo';
   }
 
-  // ----- Negative events: several per scenario, at most one participant moment each -----
+  // ----- Negative events: several per scenario; marks are free and are counted from the nearest event before them -----
   // run.events = [{n, label, onset_sec, source, no_mark_why}]; old rounds without it get their single onset as event 1
   function withEvents(r) {
     let evs = (Array.isArray(r.events) ? r.events : []).map((e, i) => ({ n: isNum(e.n) ? Number(e.n) : i + 1, label: String(e.label || ''),
@@ -419,7 +419,7 @@
     r.events = evs;
     return r;
   }
-  // which event a moment belongs to when a mark has no event number: the last event that started at or before it
+  // the event a mark is counted from: the last event that started at or before it (before the first event → event 1)
   function eventAt(r, tt) {
     const evs = r.events.filter((e) => isNum(e.onset_sec)).sort((a, b) => a.onset_sec - b.onset_sec);
     let n = evs.length ? evs[0].n : r.events[0].n;
@@ -428,12 +428,11 @@
   }
   const evLabel = (e) => `E${e.n}${e.label ? ` ${e.label}` : ''}`;
 
-  // One analysis row per event of a run (an event without a mark is still a row, for its "why no mark").
+  // Rows: each mark under the event it is counted from; an event with no marks still gets a row (for its "why no mark").
   // Key: run id for the first row, "runId#k" for the others.
   function itemsForRun(r, ms) {
     const marks = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
-    const known = new Set(r.events.map((e) => e.n));
-    const evOf = (m) => (isNum(m.event_number) && known.has(m.event_number) ? m.event_number : eventAt(r, m.time_sec));
+    const evOf = (m) => eventAt(r, m.time_sec);   // always from the times, so editing an onset re-files the marks
     const firstMark = marks[0] || null;
     const out = [];
     r.events.forEach((e, ei) => {
