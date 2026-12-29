@@ -432,7 +432,7 @@
   }
   const evLabel = (e) => (e ? `E${e.n}${e.label ? ` ${e.label}` : ''}` : t('evDetached'));
 
-  // Rows: each mark under the event it is counted from; an event with no marks still gets a row (for its "why no mark").
+  // Rows: one per mark (linked to the nearest event before it, or unlinked); an event with no marks still gets a row (for its "why no mark").
   // Key: run id for the first row, "runId#k" for the others.
   function itemsForRun(r, ms) {
     const marks = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
@@ -447,9 +447,8 @@
       const legacy = !marks.length && ei === 0 && isNum(r.marked_time_sec);
       (mine.length ? mine : [null]).forEach((m) => {
         const time = m ? m.time_sec : legacy ? r.marked_time_sec : null;
-        const k = out.length;
         out.push({
-          key: k ? `${r.id}#${k + 1}` : r.id, run: r, ev: e, autoEv: e, evIdx: ei, mark: m, time,
+          run: r, ev: e, autoEv: e, evIdx: ei, mark: m, time,
           delta: isNum(time) && isNum(e.onset_sec) ? Math.round((time - e.onset_sec) * 100) / 100 : null,
           // the run's earliest mark falls back to the run-level answers (data from before marks had their own Q1/Q2)
           q1: m ? m.q1_why || (m === firstMark ? r.q1_why || '' : '') : legacy ? r.q1_why || '' : '',
@@ -460,10 +459,13 @@
     });
     // unlinked marks: kept with their time and answers, but no event, no Δt, not in the statistics
     marks.filter((m) => m.detached).forEach((m) => {
-      const k = out.length;
-      out.push({ key: k ? `${r.id}#${k + 1}` : r.id, run: r, ev: null, autoEv: evByN(evOf(m)), evIdx: -1, mark: m, time: m.time_sec, delta: null,
+      out.push({ run: r, ev: null, autoEv: evByN(evOf(m)), evIdx: -1, mark: m, time: m.time_sec, delta: null,
         q1: m.q1_why || (m === firstMark ? r.q1_why || '' : ''), q2: m.q2_earlier_later || (m === firstMark ? r.q2_earlier_later || '' : ''), noMarkWhy: '' });
     });
+    // top to bottom in time order: a mark at its time, an event without marks at its onset
+    const at = (it) => (isNum(it.time) ? it.time : it.ev && isNum(it.ev.onset_sec) ? it.ev.onset_sec : Infinity);
+    out.sort((a, b) => at(a) - at(b) || (isNum(a.time) - isNum(b.time)));
+    out.forEach((it, k) => { it.key = k ? `${r.id}#${k + 1}` : r.id; });
     return out;
   }
 
