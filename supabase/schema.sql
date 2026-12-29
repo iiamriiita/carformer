@@ -123,6 +123,8 @@ create index if not exists marks_run_id_idx on public.marks(run_id);
 alter table public.scenarios add column if not exists default_events jsonb not null default '[]'::jsonb;
 alter table public.runs      add column if not exists events         jsonb not null default '[]'::jsonb;
 alter table public.marks     add column if not exists event_number   int;
+-- 分析頁可以把標記設成「不依附任何事件」：沒有 Δt，不算進統計
+alter table public.marks     add column if not exists detached       boolean not null default false;
 
 -- 舊資料庫：允許 onset_source = 'auto'（模擬器自動載入的事件）
 alter table public.runs drop constraint if exists runs_onset_source_check;
@@ -182,6 +184,7 @@ mark_ev as (   -- each mark is counted from the last event that started at or be
     (select ev.n from ev where ev.run_id = m.run_id and ev.onset_sec is not null and ev.onset_sec <= m.time_sec order by ev.onset_sec desc limit 1),
     (select ev.n from ev where ev.run_id = m.run_id order by ev.onset_sec nulls last, ev.n limit 1)) as n
   from public.marks m
+  where not m.detached
 )
 select
   r.participant_id,
@@ -201,7 +204,13 @@ select
 from public.runs r
 join ev on ev.run_id = r.id
 left join mark_ev me on me.run_id = r.id and me.n = ev.n
-left join public.marks m on m.id = me.mark_id;
+left join public.marks m on m.id = me.mark_id
+union all
+-- marks unlinked from every event (set on the analysis page): no event, no Δt
+select r.participant_id, r.scenario, r.run_number, null::int, '', null::numeric, m.id, m.time_sec, null::numeric,
+       m.q1_why, m.q2_earlier_later, '', r.run_valid, r.participant_id ~ '^P(0[1-9]|1[0-9]|2[0-4])$'
+from public.marks m join public.runs r on r.id = m.run_id
+where m.detached;
 
 grant select on public.phase1_event_marks to authenticated;
 

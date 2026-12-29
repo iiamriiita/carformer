@@ -403,7 +403,7 @@
       stepA: '1. 載入錄影、設定負面事件時間', loadVideo: '選擇錄影檔＋事件檔（.events.json）', noVideo: '請先選擇這個情境的駕駛錄影（影片只在這台電腦播放，不會上傳）',
       reloadVideo: '上次的檔案：{f}（重新整理後需要再選一次）',
       current: '目前', researcherKeys: '快捷鍵：E 設定選取事件的時間 · ←/→ ±0.1s · K 播放/暫停',
-      eventOnset: '事件時間 (s)', eventsTitle: '負面事件', eventsHint: '一個情境可以有好幾個事件；受測者的標記不受事件限制，Δt 以標記之前最近的事件計算', addEvent: '+ 新增事件（目前時間）', evNone: '還沒有事件：按「新增事件」，或在影片上停在事件發生的地方按 E', eventLabelPh: '事件名稱（選填）', removeEvent: '刪除這個事件', perEvent: '各事件的標記', evNoMark: '未標記', setOnsetNow: '設為目前時間', restoreDefault: '還原預設值', saveAsDefault: '存為此情境的預設值',
+      eventOnset: '事件時間 (s)', eventsTitle: '負面事件', eventsHint: '一個情境可以有好幾個事件；受測者的標記不受事件限制，Δt 以標記之前最近的事件計算', addEvent: '+ 新增事件（目前時間）', evNone: '還沒有事件：按「新增事件」，或在影片上停在事件發生的地方按 E', eventLabelPh: '事件名稱（選填）', removeEvent: '刪除這個事件', perEvent: '各事件的標記', evNoMark: '未標記', evDetached: '不依附事件（分析頁設定）', setOnsetNow: '設為目前時間', restoreDefault: '還原預設值', saveAsDefault: '存為此情境的預設值',
       onsetPreset: '與預設值相同', onsetManual: '已手動修改', onsetAuto: '由模擬器自動載入',
       autoLoaded: '已從模擬器載入 {n} 個事件：{v}', autoSame: '這些事件已經載入過了', autoEmpty: '事件檔裡沒有事件，請手動標記。', autoBad: '無法讀取事件檔：{f}', autoScenario: '這個事件檔屬於「{a}」，目前的情境是「{b}」，沒有載入。', autoVideo: '事件檔屬於另一段錄影（{a}），不是 {b}，沒有載入。', autoPid: '這個事件檔屬於 {a}，目前的受測者是 {b}。仍要使用嗎？', autoReplace: '這個情境已經有事件或標記。要用模擬器的事件取代目前的事件嗎？受測者的標記會保留，但 Δt 會重新計算。', autoNeedVideo: '事件已載入，請再選擇錄影檔 {f}', onsetNone: '此情境尚未設定預設事件，請在影片上找出事件時間', onsetDefaultIs: '預設：{v}',
       tlOnset: 'E1、E2… = 事件時間', tlMarks: '數字 = 標記之前最近的事件（算 Δt 用）', tlDragHint: '拖曳可以移動；點空白處跳到那裡',
@@ -438,7 +438,7 @@
       stepA: '1. Load recording & set the negative events', loadVideo: 'Choose recording + events file', noVideo: 'Choose this scenario’s driving recording first (it plays on this computer only and is never uploaded)',
       reloadVideo: 'Last file: {f} (choose it again after a page reload)',
       current: 'Current', researcherKeys: 'Keys: E set the selected event · ←/→ ±0.1s · K play/pause',
-      eventOnset: 'Event onset (s)', eventsTitle: 'Negative events', eventsHint: 'A scenario can have several events; marks are free, and each mark’s Δt counts from the nearest event before it', addEvent: '+ Add event (current time)', evNone: 'No events yet: press Add event, or pause the video where an event happens and press E', eventLabelPh: 'Event name (optional)', removeEvent: 'Remove this event', perEvent: 'Marks per event', evNoMark: 'no mark', setOnsetNow: 'Set to current time', restoreDefault: 'Restore default', saveAsDefault: 'Save as scenario default',
+      eventOnset: 'Event onset (s)', eventsTitle: 'Negative events', eventsHint: 'A scenario can have several events; marks are free, and each mark’s Δt counts from the nearest event before it', addEvent: '+ Add event (current time)', evNone: 'No events yet: press Add event, or pause the video where an event happens and press E', eventLabelPh: 'Event name (optional)', removeEvent: 'Remove this event', perEvent: 'Marks per event', evNoMark: 'no mark', evDetached: 'Not linked to an event (set on the analysis page)', setOnsetNow: 'Set to current time', restoreDefault: 'Restore default', saveAsDefault: 'Save as scenario default',
       onsetPreset: 'Same as default', onsetManual: 'Changed by hand', onsetAuto: 'Loaded from the simulator',
       autoLoaded: 'Loaded {n} events from the simulator: {v}', autoSame: 'These events are already loaded', autoEmpty: 'The events file has no events; mark them by hand.', autoBad: 'Could not read the events file: {f}', autoScenario: 'This events file is for “{a}”, but the current scenario is “{b}”. Not loaded.', autoVideo: 'This events file belongs to another recording ({a}), not {b}. Not loaded.', autoPid: 'This events file belongs to {a}, but the current participant is {b}. Use it anyway?', autoReplace: 'This scenario already has events or marks. Replace the current events with the simulator’s? The participant’s marks are kept, but every Δt is recalculated.', autoNeedVideo: 'Events loaded. Now choose the recording {f}', onsetNone: 'No default events for this scenario yet — find the events in the video', onsetDefaultIs: 'Default: {v}',
       tlOnset: 'E1, E2… = event onsets', tlMarks: 'number = nearest event before the mark (used for Δt)', tlDragHint: 'Drag to move; click the bar to jump',
@@ -1225,7 +1225,7 @@
     const run = state.runs[sc];
     const list = state.marks[sc] || [];
     const evs = (run.events || []).length ? run.events : [{ n: 1, label: '', onset_sec: null }];
-    return evs.map((e) => ({ e, marks: list.filter((m) => (m.event_number ?? 1) === e.n).sort((a, b) => a.time_sec - b.time_sec) }));
+    return evs.map((e) => ({ e, marks: list.filter((m) => !m.detached && (m.event_number ?? 1) === e.n).sort((a, b) => a.time_sec - b.time_sec) }));
   }
   function renderMarkResult(redrawBar = true) {
     const s = currentScenario();
@@ -1233,7 +1233,8 @@
     const list = marksByTime(s.scenario);
     $('eventResults').innerHTML = eventLines(s.scenario).map(({ e, marks }) => `<div><span class="text-amber-300">${escapeHtml(evName(e))}</span> <span class="text-slate-500">@ ${fmt(e.onset_sec)}</span> → ${marks.length
       ? marks.map((m) => `<span class="text-emerald-300">${fmt(m.time_sec)}</span> <span class="text-sky-300">Δt ${e.onset_sec === null ? '—' : signed(m.time_sec - e.onset_sec)}</span>`).join(', ')
-      : `<span class="text-slate-500">${escapeHtml(t('evNoMark'))}</span>`}</div>`).join('');
+      : `<span class="text-slate-500">${escapeHtml(t('evNoMark'))}</span>`}</div>`).join('')
+      + (list.some((m) => m.detached) ? `<div><span class="text-slate-400">${escapeHtml(t('evDetached'))}</span> → ${list.filter((m) => m.detached).map((m) => fmt(m.time_sec)).join(', ')}</div>` : '');
     if (redrawBar) researcherTL.render();
     $('noMomentCheck').checked = Boolean(run.no_moment_marked);
     $('noMomentCheck').disabled = list.length > 0;
