@@ -270,7 +270,7 @@
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
-      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', evDetached: '不依附事件', evAuto: '自動：{e}', linkTitle: '這個標記依附哪個事件（自動 = 標記之前最近的事件；不依附 = 沒有 Δt，不算進統計）', linkSaved: '已更新依附事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。只有數字編號的標記（1、2…，對該事件的回應）列入統計，每個事件最多一筆，Δt = 標記時間 − 該事件的發生時間。字母標記（a、b…）是受測者自己選的、不屬於預設事件的時刻，只列在資料表供質性分析。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。在「事件」欄選「不依附事件」的標記也只有字母編號，不列入統計。',
+      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', evDetached: '不依附事件', evAuto: '自動：{e}', linkTitle: '這個標記依附哪個事件（自動 = 標記之前最近的事件，事件前 3 秒內按的算該事件；不依附 = 沒有 Δt，不算進統計）', linkSaved: '已更新依附事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。只有數字編號的標記（1、2…，對該事件的回應）列入統計，每個事件最多一筆，Δt = 標記時間 − 該事件的發生時間。字母標記（a、b…）是受測者自己選的、不屬於預設事件的時刻，只列在資料表供質性分析。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。在「事件」欄選「不依附事件」的標記也只有字母編號，不列入統計。',
       methodFirstHint: '目前：每位受測者在每個情境只取最早的一個標記（一人一筆）。其他標記仍會列在資料表，但不納入統計。',
       methodAllHint: '目前：每個標記各算一筆；同一位受測者在同一情境標了兩次就算兩筆。',
       chartTitleAll: 'Δt 分佈：每個點是一個標記（秒，事件發生 = 0）', markOf: '標記 {i} / {n}', flagNotFirst: '非第一個標記', saveMarkFailed: '標記的訪談存不進去：{e}（請先在 Supabase 重新執行 supabase/schema.sql）',
@@ -302,7 +302,7 @@
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
-      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', evDetached: 'Not linked to an event', evAuto: 'Auto: {e}', linkTitle: 'Which event this mark is linked to (Auto = nearest event before it; Not linked = no Δt, left out of the statistics)', linkSaved: 'Event link updated', pooledHint: 'Method: all negative events of a scenario are pooled. Only numbered marks (1, 2…: the response to that event) count, at most one per event; Δt = marked time − that event’s onset. Lettered marks (a, b…) are moments the participant chose outside the scripted events; they are listed in the data table for qualitative reporting only. Each event’s data is kept separately in the data table, so it can be analysed per event later. A mark set to “Not linked to an event” also gets a letter and is left out.',
+      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', evDetached: 'Not linked to an event', evAuto: 'Auto: {e}', linkTitle: 'Which event this mark is linked to (Auto = nearest event before it, or the next event if it starts within 3 s; Not linked = no Δt, left out of the statistics)', linkSaved: 'Event link updated', pooledHint: 'Method: all negative events of a scenario are pooled. Only numbered marks (1, 2…: the response to that event) count, at most one per event; Δt = marked time − that event’s onset. Lettered marks (a, b…) are moments the participant chose outside the scripted events; they are listed in the data table for qualitative reporting only. Each event’s data is kept separately in the data table, so it can be analysed per event later. A mark set to “Not linked to an event” also gets a letter and is left out.',
       methodFirstHint: 'Now: only each participant\'s earliest mark per scenario counts (one row per person). Other marks stay in the data table but are left out of the statistics.',
       methodAllHint: 'Now: every mark counts as its own row; two marks by one participant in one scenario count twice.',
       chartTitleAll: 'Δt distribution: each dot is one mark (seconds, event = 0)', markOf: 'Mark {i} / {n}', flagNotFirst: 'not first mark', saveMarkFailed: 'Could not save the mark interview: {e} (re-run supabase/schema.sql in Supabase first)',
@@ -423,11 +423,17 @@
     r.events = evs;
     return r;
   }
-  // the event a mark is counted from: the last event that started at or before it (before the first event → event 1)
+  // Participants often press a little before an event (they see it coming): a mark up to PRE_SEC before an event's onset
+  // still counts for that event (negative Δt), but never past halfway to the previous event.
+  // KEEP IN STEP: index.html, analysis/index.html and the phase1_event_marks view (SQL) use the same 3 s.
+  const PRE_SEC = 3;
+  function eventStart(evs, i) { return Math.max(evs[i].onset_sec - PRE_SEC, i ? (evs[i - 1].onset_sec + evs[i].onset_sec) / 2 : -Infinity); }
+  const timedEvs = (r) => r.events.filter((e) => isNum(e.onset_sec)).sort((a, b) => a.onset_sec - b.onset_sec);
+  // the event a mark is counted from: the last event whose window (onset − 3 s) has started (before that → event 1)
   function eventAt(r, tt) {
-    const evs = r.events.filter((e) => isNum(e.onset_sec)).sort((a, b) => a.onset_sec - b.onset_sec);
+    const evs = timedEvs(r);
     let n = evs.length ? evs[0].n : r.events[0].n;
-    evs.forEach((e) => { if (tt >= e.onset_sec) n = e.n; });
+    evs.forEach((e, i) => { if (tt >= eventStart(evs, i)) n = e.n; });
     return n;
   }
   // Index of each mark. Per event, the closest mark after its onset gets the event's number; every other mark gets a letter
@@ -452,7 +458,8 @@
     run.events.forEach((e) => {
       if (used.has(String(e.n)) || !isNum(e.onset_sec)) return;
       const mine = list.filter((m) => !m.detached && !out.has(m.id) && markEvent(run, m) === e.n);
-      const best = mine.find((m) => m.time_sec >= e.onset_sec);   // a mark before the event is no response to it
+      const evs = timedEvs(run), start = eventStart(evs, evs.indexOf(e));
+      const best = mine.find((m) => m.time_sec >= start);   // the first mark from 3 s before the event on is the response to it
       if (best) out.set(best.id, String(e.n));
     });
     let i = 0;

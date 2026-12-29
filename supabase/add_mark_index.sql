@@ -9,26 +9,30 @@ alter table public.marks add column if not exists detached boolean not null defa
 
 create or replace view public.phase1_event_marks
 with (security_invoker = true) as
-with ev as (
+with ev0 as (
   select r.id as run_id, (e->>'n')::int as n, coalesce(e->>'label', '') as label,
          (e->>'onset_sec')::numeric as onset_sec, coalesce(e->>'no_mark_why', '') as no_mark_why
   from public.runs r cross join lateral jsonb_array_elements(r.events) e
 ),
-mark_ev as (   -- each mark is counted from the last event that started at or before it, unless its number was set by hand
+ev as (        -- win_start: a mark from 3 s before an event's onset counts for it (but never past halfway to the previous event)
+  select ev0.*, greatest(onset_sec - 3, (lag(onset_sec) over w + onset_sec) / 2) as win_start
+  from ev0 window w as (partition by run_id order by onset_sec nulls last)
+),
+mark_ev as (   -- each mark is counted from the last event whose window (3 s before its onset) has started, unless its number was set by hand
   select m.id as mark_id, m.run_id, coalesce(
     (select ev.n from ev where ev.run_id = m.run_id and ev.n::text = m.mark_label limit 1),
-    (select ev.n from ev where ev.run_id = m.run_id and ev.onset_sec is not null and ev.onset_sec <= m.time_sec order by ev.onset_sec desc limit 1),
+    (select ev.n from ev where ev.run_id = m.run_id and ev.win_start is not null and ev.win_start <= m.time_sec order by ev.onset_sec desc limit 1),
     (select ev.n from ev where ev.run_id = m.run_id order by ev.onset_sec nulls last, ev.n limit 1)) as n
   from public.marks m
   where not m.detached
 ),
-numbered as (  -- the one mark that is the response to each event: chosen by hand, else the first mark at or after its onset without a letter
+numbered as (  -- the one mark that is the response to each event: chosen by hand, else the first mark from 3 s before its onset on, without a letter
   select distinct on (me.run_id, me.n) me.mark_id
   from mark_ev me
   join public.marks m on m.id = me.mark_id
   join ev on ev.run_id = me.run_id and ev.n = me.n
   where m.mark_label = ev.n::text
-     or (coalesce(m.mark_label, '') !~ '^[a-z]+$' and m.time_sec >= ev.onset_sec)
+     or (coalesce(m.mark_label, '') !~ '^[a-z]+$' and m.time_sec >= ev.win_start)
   order by me.run_id, me.n, (m.mark_label is not distinct from ev.n::text) desc, m.time_sec
 )
 select
