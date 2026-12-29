@@ -64,7 +64,7 @@ create table if not exists public.runs (
   recording_file          text,
   video_duration_sec      numeric(10,2),
   event_onset_sec         numeric(10,2),
-  onset_source            text check (onset_source in ('preset', 'manual')),
+  onset_source            text check (onset_source in ('preset', 'manual', 'auto')),
   marked_time_sec         numeric(10,2),
   delta_sec               numeric(10,2) generated always as (marked_time_sec - event_onset_sec) stored,
   no_moment_marked        boolean not null default false,
@@ -117,12 +117,16 @@ create index if not exists marks_run_id_idx on public.marks(run_id);
 -- 每個情境可以有好幾個負面事件；受測者的標記不受事件限制 ----------------------
 --   scenarios.default_events : 情境預設的事件清單 [{n, label, onset_sec}]
 --   runs.events              : 這一輪實際的事件時間 [{n, label, onset_sec, source, no_mark_why}]
---                              （每段錄影時間不同，所以每輪各自存；source = preset / manual）
+--                              （每段錄影時間不同，所以每輪各自存；source = preset / manual / auto，auto = 模擬器的 .events.json）
 --   marks.event_number       : 參考用：標記之前最近的事件（分析時一律依時間重新判斷，改事件時間會跟著變）
 --   runs.event_onset_sec / marked_time_sec 保留作相容：= 第一個事件的時間 / 最早的標記
 alter table public.scenarios add column if not exists default_events jsonb not null default '[]'::jsonb;
 alter table public.runs      add column if not exists events         jsonb not null default '[]'::jsonb;
 alter table public.marks     add column if not exists event_number   int;
+
+-- 舊資料庫：允許 onset_source = 'auto'（模擬器自動載入的事件）
+alter table public.runs drop constraint if exists runs_onset_source_check;
+alter table public.runs add  constraint runs_onset_source_check check (onset_source in ('preset', 'manual', 'auto'));
 
 -- 舊資料：原本的單一事件時間變成事件 1；舊標記都算事件 1
 update public.scenarios
