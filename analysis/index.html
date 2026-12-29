@@ -266,11 +266,11 @@
       kpiParticipants: '受測者', kpiRuns: '已完成的 run', kpiNoMark: '未標記', kpiInvalid: '無效',
       kpiOf: '/ {n} 預計',
       summaryTitle: '情境摘要（→ Phase 2 開口時機）',
-      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。受測者的標記不受事件限制（可以按很多次），每個標記算一筆，Δt = 標記時間 − 標記之前最近的那個事件的發生時間。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。',
+      statMethod: '計算方式', methodPooled: '同一情境所有負面事件合併計算', cEvent: '事件', pooledHint: '計算方式：同一情境所有負面事件合併計算。只有數字編號的標記（1、2…，對該事件的回應）列入統計，每個事件最多一筆，Δt = 標記時間 − 該事件的發生時間。字母標記（a、b…）是受測者自己選的、不屬於預設事件的時刻，只列在資料表供質性分析。各事件的資料在資料表分開保存，以後要改成分事件計算也可以。',
       methodFirstHint: '目前：每位受測者在每個情境只取最早的一個標記（一人一筆）。其他標記仍會列在資料表，但不納入統計。',
       methodAllHint: '目前：每個標記各算一筆；同一位受測者在同一情境標了兩次就算兩筆。',
       chartTitleAll: 'Δt 分佈：每個點是一個標記（秒，事件發生 = 0）', markOf: '標記 {i} / {n}', flagNotFirst: '非第一個標記', saveMarkFailed: '標記的訪談存不進去：{e}（請先在 Supabase 重新執行 supabase/schema.sql）',
-      summaryRule: '只算有效 run 中有 Δt 的標記；超出該情境 mean ± 2 SD 為離群值（少於 2 筆不判定），Final mean 排除離群值。',
+      summaryRule: '只算有效 run 中有 Δt 的數字標記；超出該情境 mean ± 2 SD 為離群值（少於 2 筆不判定），Final mean 排除離群值。',
       sScenario: '情境', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: '下限 (−2 SD)', sUpper: '上限 (+2 SD)', sOut: '離群值', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: '未標記',
       chartTitle: 'Δt 分佈：每個點是一個事件的標記（同一情境所有事件合併；秒，事件發生 = 0）',
       legKept: '納入 Final mean', legOut: '離群值（排除）', legBand: 'mean ± 2 SD', legFinal: 'Final mean',
@@ -298,11 +298,11 @@
       kpiParticipants: 'Participants', kpiRuns: 'Runs done', kpiNoMark: 'No mark', kpiInvalid: 'Invalid',
       kpiOf: '/ {n} planned',
       summaryTitle: 'Scenario summary (→ Phase 2 timing)',
-      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', pooledHint: 'Method: all negative events of a scenario are pooled. Marks are free (any number); each mark counts once, Δt = marked time − the onset of the nearest event before it. Each event’s data is kept separately in the data table, so it can be analysed per event later.',
+      statMethod: 'Method', methodPooled: 'All negative events of a scenario pooled', cEvent: 'Event', pooledHint: 'Method: all negative events of a scenario are pooled. Only numbered marks (1, 2…: the response to that event) count, at most one per event; Δt = marked time − that event’s onset. Lettered marks (a, b…) are moments the participant chose outside the scripted events; they are listed in the data table for qualitative reporting only. Each event’s data is kept separately in the data table, so it can be analysed per event later.',
       methodFirstHint: 'Now: only each participant\'s earliest mark per scenario counts (one row per person). Other marks stay in the data table but are left out of the statistics.',
       methodAllHint: 'Now: every mark counts as its own row; two marks by one participant in one scenario count twice.',
       chartTitleAll: 'Δt distribution: each dot is one mark (seconds, event = 0)', markOf: 'Mark {i} / {n}', flagNotFirst: 'not first mark', saveMarkFailed: 'Could not save the mark interview: {e} (re-run supabase/schema.sql in Supabase first)',
-      summaryRule: 'Marks with a Δt in valid runs only; outside mean ± 2 SD of the scenario = outlier (not flagged with fewer than 2 marks); Final mean excludes outliers.',
+      summaryRule: 'Numbered marks with a Δt in valid runs only; outside mean ± 2 SD of the scenario = outlier (not flagged with fewer than 2 marks); Final mean excludes outliers.',
       sScenario: 'Scenario', sN: 'n (used)', sMean: 'Mean Δt', sSD: 'SD', sLower: 'Lower (−2 SD)', sUpper: 'Upper (+2 SD)', sOut: 'Outliers', sKept: 'n kept', sFinal: 'Final mean Δt', sFinalSD: 'Final SD', sNoMark: 'No mark',
       chartTitle: 'Δt distribution: one dot per event mark (all events of a scenario pooled; seconds, event onset = 0)',
       legKept: 'In final mean', legOut: 'Outlier (excluded)', legBand: 'mean ± 2 SD', legFinal: 'Final mean',
@@ -426,13 +426,46 @@
     evs.forEach((e) => { if (tt >= e.onset_sec) n = e.n; });
     return n;
   }
+  // Index of each mark. Per event, the closest mark after its onset gets the event's number; every other mark gets a letter
+  // (a, b, c… in time order). Only numbered marks have a Δt and count in the statistics; lettered marks are the participant's
+  // own moments (not a scripted event) and are reported qualitatively. mark_label = an index a researcher chose by hand (null = automatic); a number also
+  // decides which event the mark's Δt is counted from.
+  // KEEP IN STEP: index.html and analysis/index.html have the same markIndexes; phase1_event_marks (SQL) files marks the same way.
+  function letterAt(i) { return i < 26 ? String.fromCharCode(97 + i) : letterAt(Math.floor(i / 26) - 1) + letterAt(i % 26); }
+  function markEvent(run, m) {
+    const n = /^[0-9]+$/.test(m.mark_label || '') ? Number(m.mark_label) : null;
+    return n !== null && run.events.some((e) => e.n === n) ? n : eventAt(run, m.time_sec);
+  }
+  function markIndexes(run, marks) {
+    const list = marks.slice().sort((a, b) => a.time_sec - b.time_sec);
+    const out = new Map(), used = new Set();
+    list.forEach((m) => {
+      const l = m.mark_label || '';
+      const ok = /^[0-9]+$/.test(l) ? run.events.some((e) => e.n === Number(l)) : /^[a-z]+$/.test(l);
+      if (ok && !used.has(l)) { used.add(l); out.set(m.id, l); }
+    });
+    run.events.forEach((e) => {
+      if (used.has(String(e.n)) || !isNum(e.onset_sec)) return;
+      const mine = list.filter((m) => !out.has(m.id) && markEvent(run, m) === e.n);
+      const best = mine.find((m) => m.time_sec >= e.onset_sec);   // a mark before the event is no response to it
+      if (best) out.set(best.id, String(e.n));
+    });
+    let i = 0;
+    list.forEach((m) => {
+      if (out.has(m.id)) return;
+      while (used.has(letterAt(i))) i += 1;
+      out.set(m.id, letterAt(i)); i += 1;
+    });
+    return out;
+  }
   const evLabel = (e) => `E${e.n}${e.label ? ` ${e.label}` : ''}`;
 
   // Rows: each mark under the event it is counted from; an event with no marks still gets a row (for its "why no mark").
   // Key: run id for the first row, "runId#k" for the others.
   function itemsForRun(r, ms) {
     const marks = (ms || []).filter((m) => isNum(m.time_sec)).sort((a, b) => a.time_sec - b.time_sec);
-    const evOf = (m) => eventAt(r, m.time_sec);   // always from the times, so editing an onset re-files the marks
+    const evOf = (m) => markEvent(r, m);   // from the times (editing an onset re-files the marks), unless a researcher set the number by hand
+    const idx = markIndexes(r, marks);
     const firstMark = marks[0] || null;
     const out = [];
     r.events.forEach((e, ei) => {
@@ -443,8 +476,8 @@
         const time = m ? m.time_sec : legacy ? r.marked_time_sec : null;
         const k = out.length;
         out.push({
-          key: k ? `${r.id}#${k + 1}` : r.id, run: r, ev: e, evIdx: ei, mark: m, time,
-          delta: isNum(time) && isNum(e.onset_sec) ? Math.round((time - e.onset_sec) * 100) / 100 : null,
+          key: k ? `${r.id}#${k + 1}` : r.id, run: r, ev: e, evIdx: ei, mark: m, time, idx: m ? idx.get(m.id) : '',
+          delta: isNum(time) && isNum(e.onset_sec) && !(m && /^[a-z]/.test(idx.get(m.id))) ? Math.round((time - e.onset_sec) * 100) / 100 : null,
           // the run's earliest mark falls back to the run-level answers (data from before marks had their own Q1/Q2)
           q1: m ? m.q1_why || (m === firstMark ? r.q1_why || '' : '') : legacy ? r.q1_why || '' : '',
           q2: m ? m.q2_earlier_later || (m === firstMark ? r.q2_earlier_later || '' : '') : legacy ? r.q2_earlier_later || '' : '',
@@ -472,7 +505,7 @@
     const itemsByRun = new Map();
     items.forEach((it) => { if (!itemsByRun.has(it.run.id)) itemsByRun.set(it.run.id, []); itemsByRun.get(it.run.id).push(it); });
 
-    // Pooled: every event's mark in a valid run counts once (all events of a scenario together)
+    // Pooled: every event's numbered mark in a valid run counts once (all events of a scenario together); lettered marks have no Δt
     const eligible = (it) => it.run.run_valid && isNum(it.time) && isNum(it.delta);
     const flags = new Map();   // item.key → { used, outlier, kept }
     const summary = scenarios.map((s) => {
@@ -647,7 +680,7 @@
         const its = r ? model.itemsByRun.get(r.id) || [] : [];
         const anyOut = its.some((it) => model.flags.get(it.key).outlier);
         const pos = order.findIndex((x) => x.scenario === s.scenario) + 1;
-        const extra = st === 'marked' ? ` <span class="font-mono" title="${esc(its.map((it) => `${evLabel(it.ev)}: ${isNum(it.time) ? `${sgn(it.delta)} s` : '—'}`).join(' · '))}">${its.map((it) => (isNum(it.time) ? sgn(it.delta) : '–')).join(' · ')}</span>${anyOut ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
+        const extra = st === 'marked' ? ` <span class="font-mono" title="${esc(its.map((it) => `${evLabel(it.ev)}: ${isNum(it.delta) ? `${sgn(it.delta)} s` : it.idx || '—'}`).join(' · '))}">${its.map((it) => (isNum(it.delta) ? sgn(it.delta) : it.idx || '–')).join(' · ')}</span>${anyOut ? ' <span style="color:var(--status-critical)">✕</span>' : ''}` : '';
         return `<td ${r ? `data-run="${esc(r.id)}" class="cursor-pointer"` : ''}>
           <div class="flex items-center gap-2"><span class="order-dot" title="${esc(t('orderTitle', { n: pos }))}">${pos || ''}</span>
           <span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}${extra}</span></div></td>`;
@@ -687,6 +720,7 @@
       { k: 'cRun', run: true, cls: 'num', v: (it) => it.run.run_number ?? '' },
       { k: 'cEvent', cls: 'whitespace-nowrap', v: (it) => `<span class="font-mono font-semibold text-amber-300">E${it.ev.n}</span>${it.ev.label ? ` <span class="text-slate-300">${esc(it.ev.label)}</span>` : ''}` },
       { k: 'cOnset', edit: 'onset', unit: true, cls: 'num', v: (it) => f2(it.ev.onset_sec) },
+      { k: 'cMarkNo', cls: 'num', v: (it) => (it.idx ? `<span class="font-mono font-semibold ${/^[0-9]/.test(it.idx) ? 'text-emerald-300' : 'text-slate-300'}">${esc(it.idx)}</span>` : '–') },
       { k: 'cMarked', unit: true, cls: 'num', v: (it) => f2(it.time) },
       { k: 'cDelta', unit: true, cls: 'num font-semibold', v: (it) => `${sgn(it.delta)}${model.flags.get(it.key).outlier ? ` <span style="color:var(--status-critical)" title="${esc(t('flagOutlier'))}">✕</span>` : ''}` },   // ✕ = outlier
       { k: 'cStatus', run: true, v: (it, s, st) => `<span class="pill ${STATUS_STYLE[st].cls}">${STATUS_STYLE[st].icon} ${esc(statusLabel(st))}</span>` },
@@ -979,6 +1013,7 @@
       { h: t('cRun'), lvl: 'run', w: 6, v: (it) => it.run.run_number ?? '' },
       { h: t('cEvent'), w: 16, v: (it) => evLabel(it.ev) },
       { h: u('cOnset'), w: 10, v: (it) => val(it.ev.onset_sec) },
+      { h: t('cMarkNo'), w: 8, v: (it) => it.idx || '' },
       { h: u('cMarked'), w: 10, v: (it) => val(it.time) },
       { h: u('cDelta'), w: 9, v: (it) => val(it.delta) },
       { h: t('cStatus'), lvl: 'run', w: 10, v: (it) => statusLabel(runStatus(it.run)) },
@@ -1025,7 +1060,7 @@
         const r = model.runByKey.get(`${pid}|${s.scenario}`);
         const st = !hasRuns(pid) ? 'notstarted' : (runStatus(r) === 'notstarted' ? 'todo' : runStatus(r));
         const its = r ? model.itemsByRun.get(r.id) || [] : [];
-        return st === 'marked' ? `${statusLabel(st)} ${its.map((it) => `E${it.ev.n} ${isNum(it.time) ? sgn(it.delta) : '–'}`).join(' · ')}` : statusLabel(st);
+        return st === 'marked' ? `${statusLabel(st)} ${its.map((it) => `E${it.ev.n} ${isNum(it.delta) ? sgn(it.delta) : it.idx || '–'}`).join(' · ')}` : statusLabel(st);
       });
       const ss = sessionState(pid);
       progress.push([pid, orderedScenariosFor(pid).map((x) => L(x.scenario_number)).join(' → '), ...cells, ss === 'done' ? t('completed') : ss === 'early' ? t('endedEarly') : ss ? t('inProgress') : '']);
